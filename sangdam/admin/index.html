@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --brand: #1B4FA0; --brand-deep: #133A78; --brand-soft: #EEF3FB; --accent: #F2C800;
+    --ink: #1C2433; --muted: #667085; --line: #DCE2EC; --bg: #F3F5F9; --error: #C0362C;
+    --green: #1F8A4C; --green-soft: #E3F4EA;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); font-size: 17px; line-height: 1.55; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 14px 80px; }
+  button, input, select, textarea { font: inherit; }
+
+  .top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
+  .top .wrap { padding-top: 12px; padding-bottom: 10px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .bar h1 { font-size: 19px; margin: 0; letter-spacing: -0.02em; }
+  .bar h1 small { display: block; white-space: nowrap; font-size: 13px; color: var(--brand); font-weight: 600; }
+  .bar .r { display: flex; gap: 6px; }
+  .ghost { white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 11px; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .search { margin-top: 10px; width: 100%; font-size: 17px; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; background: var(--bg); outline: none; }
+  .search:focus { border-color: var(--brand); background: #fff; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .tab { white-space: nowrap; letter-spacing: -0.03em; border: 0; border-radius: 10px; padding: 9px 2px; background: var(--bg); color: #3D4757; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .tab b { display: block; font-size: 19px; line-height: 1.2; }
+  .tab.on { background: var(--brand); color: #fff; }
+
+  .add { width: 100%; margin: 14px 0 4px; border: 1.5px dashed #9DB3D8; background: #fff; color: var(--brand); border-radius: 12px; padding: 13px; font-size: 16.5px; font-weight: 700; cursor: pointer; }
+  .note { font-size: 14px; color: var(--muted); margin: 8px 2px; }
+  .mode { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FFF4CE; color: #8A6A00; }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-top: 10px; overflow: hidden; }
+  .card.open { border-color: var(--brand); box-shadow: 0 2px 10px rgba(27,79,160,.08); }
+  .head { padding: 14px 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .l1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .nm { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .nm.none { color: var(--muted); font-weight: 600; }
+  .sg { font-size: 15px; color: var(--muted); margin-left: 6px; font-weight: 500; }
+  .chip { flex: none; font-size: 13.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .chips { flex: none; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .when { margin-top: 4px; font-size: 17.5px; font-weight: 700; color: var(--brand); }
+  .when.hope { color: #5C6B85; font-weight: 600; font-size: 16px; }
+  .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .vlt { margin-top: 3px; font-size: 14.5px; font-weight: 700; color: #5B3FB0; }
+  .btn.purple { background: #5B3FB0; border-color: #5B3FB0; color: #fff; }
+  .vsec h3 { color: #5B3FB0; }
+  textarea.in.memo { min-height: 130px; background: #F6FBF8; }
+  .dc .t.v { color: #5B3FB0; } .dc .t.r { color: #1F6E4A; }
+  .legend { display: flex; gap: 14px; justify-content: center; margin-top: 8px; font-size: 12.5px; font-weight: 700; }
+  .legend .t { color: var(--brand); } .legend .t.v { color: #5B3FB0; } .legend .t.r { color: #1F6E4A; }
+
+  .body { display: none; border-top: 1px solid #EDF0F5; padding: 14px 16px 18px; }
+  .card.open .body { display: block; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { display: block; text-align: center; text-decoration: none; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: 12px 8px; font-size: 16.5px; font-weight: 700; cursor: pointer; }
+  .btn.blue { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.green { background: var(--green); border-color: var(--green); color: #fff; grid-column: 1 / -1; }
+  .btn.wide { grid-column: 1 / -1; }
+  .btn.del { border-color: #F1C7C3; color: var(--error); background: #fff; margin-top: 18px; width: 100%; font-weight: 600; font-size: 15px; }
+  .btn:disabled { opacity: .5; }
+  .info { margin: 14px 0 4px; display: grid; gap: 10px; }
+  .info div b { display: block; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+  .info div span { white-space: pre-line; font-size: 16px; }
+  .sec { margin-top: 16px; padding-top: 14px; border-top: 1px solid #EDF0F5; }
+  .sec h3 { font-size: 15px; margin: 0 0 8px; color: #3D4757; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid2 .full { grid-column: 1 / -1; }
+  label.f { display: block; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+  .in { width: 100%; font-size: 16.5px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; color: var(--ink); margin-top: 3px; }
+  textarea.in { min-height: 84px; resize: vertical; }
+  .msg { font-size: 14.5px; margin-top: 8px; display: none; border-radius: 10px; padding: 9px 12px; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--green-soft); color: var(--green); }
+  .msg.bad { background: #FDECEA; color: var(--error); }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  .cal { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 14px; }
+  .cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-h b { font-size: 18px; }
+  .nav { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 20px; cursor: pointer; }
+  .cg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .wd { text-align: center; font-size: 13px; color: var(--muted); padding: 2px 0; }
+  .wd.sun { color: #D14343; } .wd.sat { color: #2A62C9; }
+  .dc { min-height: 64px; border: 1px solid #EEF0F4; border-radius: 8px; padding: 3px; font-size: 13px; background: #fff; cursor: pointer; text-align: left; vertical-align: top; display: flex; flex-direction: column; align-items: stretch; }
+  .dc .d { font-weight: 700; font-size: 13.5px; }
+  .dc.today .d { color: #fff; background: var(--brand); border-radius: 6px; padding: 0 5px; align-self: flex-start; }
+  .dc.sel { border-color: var(--brand); background: var(--brand-soft); }
+  .dc .t { display: block; font-size: 11.5px; font-weight: 700; color: var(--brand); line-height: 1.35; }
+  .dc .more { font-size: 11px; color: var(--muted); }
+  .dc.blank { border: 0; background: transparent; cursor: default; }
+  .gcal { display: block; text-align: center; margin-top: 10px; font-size: 15px; color: var(--brand); font-weight: 700; text-decoration: none; }
+  .dayTitle { font-size: 17px; font-weight: 800; margin: 18px 2px 0; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(20,28,45,.45); z-index: 20; display: none; align-items: flex-end; justify-content: center; }
+  .overlay.show { display: flex; }
+  .sheet { background: #fff; width: 100%; max-width: 760px; max-height: 92vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; }
+  .sheet h2 { margin: 0 0 12px; font-size: 19px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1C2433; color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 15px; z-index: 30; display: none; max-width: 90vw; }
+  .toast.show { display: block; }
+  .loading { text-align: center; padding: 60px 0; color: var(--muted); }
+
+  #print { display: none; }
+  @media (min-width: 700px) { .acts { grid-template-columns: repeat(4, 1fr); } .btn.green, .btn.wide { grid-column: span 2; } }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff; font-size: 10.5pt; }
+    .top, .wrap, .overlay, .toast { display: none !important; }
+    #print { display: block; }
+    #print h2 { font-size: 14pt; margin: 0 0 6px; }
+    #print p { margin: 0 0 8px; font-size: 9.5pt; color: #555; }
+    #print table { width: 100%; border-collapse: collapse; }
+    #print th, #print td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; font-size: 9.5pt; }
+    #print th { background: #E8EEF8; }
+    #print tr { page-break-inside: avoid; }
+    #print td.pre { white-space: pre-line; }
+  }
+</style>
+<title>상담 관리 · 에듀플렉스 구미산동점</title><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0a5cac"><link rel="icon" href="../assets/logo.png"><script>(function(){var EXEC="https://script.google.com/macros/s/AKfycbx5cLu4Q2z_vpE9ZUbeOb14ZF41N_AoPAC01AQZQn1qFMZ7sevR2xu7bURKFGvv6ji-Mw/exec";var q=new URLSearchParams(location.search).get('k');if(q)localStorage.setItem('sd_admin_k',q);var K=localStorage.getItem('sd_admin_k')||'';function mk(){var S=null,F=null,o={withSuccessHandler:function(f){S=f;return o},withFailureHandler:function(f){F=f;return o}};
+["adminGetData","adminConfirm","adminSave","adminDelete","adminAdd","adminLogPhoneSms","adminSaveVlt"].forEach(function(n){o[n]=function(){var a=[].slice.call(arguments),s=S,f=F,b={rpc:n,args:JSON.stringify(a)};if(K)b.k=K;if(!K){setTimeout(function(){f&&f(new Error('원장용 주소(끝에 ?k=…가 붙은 주소)로 한 번 열어 주세요.'))});return}
+fetch(EXEC,{method:'POST',body:new URLSearchParams(b)}).then(function(r){return r.json()}).then(function(j){if(j.ok){s&&s(j.r)}else{f&&f(new Error(j.err))}})
+.catch(function(){f&&f(new Error('인터넷 연결을 확인하고 다시 해 주세요.'))})}});return o}
+window.google=window.google||{};google.script=google.script||{};Object.defineProperty(google.script,'run',{get:mk,configurable:true});})();</script></head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <div class="bar">
+      <h1><small id="branch">에듀플렉스</small>상담 관리</h1>
+      <div class="r">
+        <button class="ghost" id="reload">새로고침</button>
+        <button class="ghost" id="printBtn">출력</button>
+      </div>
+    </div>
+    <input class="search" id="q" type="search" placeholder="이름 또는 전화번호 뒷자리 검색" autocomplete="off">
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="all">신청<b id="n-all">0</b></button>
+      <button class="tab" data-tab="done">상담 완료<b id="n-done">0</b></button>
+      <button class="tab" data-tab="new">미확인<b id="n-new">0</b></button>
+      <button class="tab" data-tab="cal">달력<b id="n-cal">&nbsp;</b></button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="loading" id="loading">불러오는 중입니다…</div>
+  <div id="main" style="display:none">
+    <button class="add" id="addBtn">+ 전화·방문 상담 직접 추가</button>
+    <div class="note" id="modeNote"></div>
+    <div id="calBox"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div class="overlay" id="addOv">
+  <div class="sheet">
+    <h2>전화·방문 상담 직접 추가</h2>
+    <div class="grid2">
+      <div><label class="f">학생 이름</label><input class="in" id="a-name"></div>
+      <div><label class="f">연락처</label><input class="in" id="a-phone" type="tel" inputmode="numeric" placeholder="010-0000-0000"></div>
+      <div><label class="f">학교</label><input class="in" id="a-school"></div>
+      <div><label class="f">학년</label><select class="in" id="a-grade"></select></div>
+      <div class="full"><label class="f">관심 프로그램</label><div id="a-progs"></div></div>
+      <div><label class="f">상담 날짜</label><input class="in" id="a-date" type="date"></div>
+      <div><label class="f">상담 시간</label><select class="in" id="a-time"></select></div>
+      <div class="full"><label class="f">메모</label><textarea class="in" id="a-memo"></textarea></div>
+    </div>
+    <p class="note">날짜·시간을 넣으면 바로 예약 확정 + 캘린더 등록됩니다. 접수 문자는 나가지 않습니다.</p>
+    <div class="msg" id="a-msg"></div>
+    <div class="acts" style="margin-top:10px">
+      <button class="btn" id="a-cancel">닫기</button>
+      <button class="btn blue" id="a-save">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="print"></div>
+
+<script>
+  var D = null, TAB = 'all', OPEN = {}, CALM = '', SELD = '';
+  var BOOKED = ['예약 확정', '일정 변경', '상담 완료'];
+  var REG = { '등록 완료': ['#1F8A4C', '#FFFFFF'], '등록 검토 중': ['#DCEBFF', '#1B4FA0'], '추가 상담 예정': ['#EDE7FB', '#5B3FB0'], '등록 보류': ['#FFF4CE', '#8A6A00'], '미등록': ['#EDEDED', '#6B7280'] };
+  var COLOR = { '신규 신청': ['#FFF4CE', '#8A6A00'], '일정 확인 중': ['#FDE7C8', '#9A5B00'], '예약 확정': ['#DCEBFF', '#1B4FA0'],
+    '일정 변경': ['#E5DDFB', '#5B3FB0'], '상담 완료': ['#DDF3E4', '#1F8A4C'], '취소': ['#EDEDED', '#6B7280'],
+    '부재중': ['#FBE0E0', '#B42318'], '재연락 필요': ['#FFE3F1', '#B0246B'] };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('show'); }, 2600); }
+  function run(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (ok, no) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no);
+      r[fn].apply(r, args);
+    });
+  }
+
+  function load() {
+    run('adminGetData').then(function (d) {
+      D = d;
+      $('branch').textContent = d.branch;
+      $('loading').style.display = 'none'; $('main').style.display = '';
+      $('modeNote').innerHTML = String(d.smsMode).trim() === '실제' ? '' : '<span class="mode">문자 테스트 모드</span> 자동 문자는 기록만 되고 실제로 나가지 않습니다. 카드의 문자 버튼은 폰 문자앱으로 직접 보냅니다.';
+      if (!CALM) CALM = d.today.slice(0, 7);
+      fillAddForm();
+      render();
+    }).catch(function (e) { $('loading').textContent = '불러오지 못했어요: ' + (e && e.message || e); });
+  }
+
+  /* ── 날짜 글 ── */
+  function dt(d) { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return d || ''; var x = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); return (x.getMonth() + 1) + '월 ' + x.getDate() + '일(' + WD[x.getDay()] + ')'; }
+  function when(d, t) { return (dt(d) + ' ' + (t || '')).trim(); }
+  function sg(g) { var m = String(g || '').match(/(초등학교|중학교|고등학교)\s*(\d)/); return m ? { '초등학교': '초', '중학교': '중', '고등학교': '고' }[m[1]] + m[2] : (g || ''); }
+  function booked(r) { return BOOKED.indexOf(r['예약 상태']) >= 0 && r['확정 날짜']; }
+  function fill(tpl, r) {
+    var d = r['확정 날짜'] || r['희망 날짜'], t = r['확정 시간'] || r['희망 시간'];
+    var m = { '지점명': D.branch, '학생명': r['학생 이름'], '확정날짜': dt(r['확정 날짜']), '확정시간': r['확정 시간'], '상담일시': when(d, t), '상담날짜 및 시간': when(d, t), '상담장소': D.place, '학원전화': D.phone };
+    return String(tpl || '').replace(/\{([^}]+)\}/g, function (a, k) { return m[k] != null ? m[k] : a; });
+  }
+  function smsHref(phone, body) { var n = String(phone || '').replace(/\D/g, ''); return 'sms:' + n + (IOS ? '&' : '?') + 'body=' + encodeURIComponent(body); }
+
+  /* ── 목록 ── */
+  function filtered() {
+    var q = $('q').value.trim().replace(/\s/g, '').toLowerCase();
+    return D.rows.filter(function (r) {
+      if (!q) return true;
+      var ph = String(r['연락처']).replace(/\D/g, '');
+      return String(r['학생 이름']).replace(/\s/g, '').toLowerCase().indexOf(q) >= 0 || (/^\d+$/.test(q) && ph.indexOf(q) >= 0);
+    });
+  }
+  function byName(a, b) {
+    var x = a['학생 이름'], y = b['학생 이름'];
+    if (!x && y) return 1; if (x && !y) return -1;
+    return String(x).localeCompare(String(y), 'ko') || (+a.no - +b.no);
+  }
+  function tabRows(tab, rows) {
+    if (tab === 'done') return rows.filter(function (r) { return r['예약 상태'] === '상담 완료'; });
+    if (tab === 'new') return rows.filter(function (r) { return r['예약 상태'] === '신규 신청'; });
+    return rows.filter(function (r) { return r['예약 상태'] !== '상담 완료'; });
+  }
+
+  function render() {
+    var rows = filtered();
+    $('n-all').textContent = tabRows('all', rows).length;
+    $('n-done').textContent = tabRows('done', rows).length;
+    $('n-new').textContent = tabRows('new', rows).length;
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === TAB); });
+    if (TAB === 'cal') { renderCal(rows); return; }
+    $('calBox').innerHTML = '';
+    var list = tabRows(TAB, rows).sort(byName);
+    $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">해당하는 학생이 없어요.</div>';
+  }
+
+  function card(r) {
+    var c = COLOR[r['예약 상태']] || ['#EEE', '#555'];
+    var w = booked(r) ? '<div class="when">' + esc(when(r['확정 날짜'], r['확정 시간'])) + '</div>'
+      : (r['희망 날짜'] ? '<div class="when hope">희망 ' + esc(when(r['희망 날짜'], r['희망 시간'])) + '</div>' : '<div class="when hope">일시 미정</div>');
+    var name = r['학생 이름'] ? '<span class="nm">' + esc(r['학생 이름']) + '</span>' : '<span class="nm none">이름 미기재</span>';
+    return '<div class="card' + (OPEN[r.no] ? ' open' : '') + '" data-no="' + esc(r.no) + '">' +
+      '<div class="head" data-act="toggle"><div class="l1"><div>' + name + '<span class="sg">' + esc([r['학교'], sg(r['학년'])].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<span class="chips">' + (r['등록 여부'] ? '<span class="chip" style="background:' + (REG[r['등록 여부']] || ['#EEE', '#555'])[0] + ';color:' + (REG[r['등록 여부']] || ['#EEE', '#555'])[1] + '">' + esc(r['등록 여부']) + '</span>' : '') +
+      '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(r['예약 상태']) + '</span></span></div>' + w +
+      vltLine(r) +
+      '<div class="sub">' + esc(r['연락처']) + (r['구분'] && r['구분'] !== '정원' ? ' · ' + esc(r['구분']) : '') + '</div></div>' +
+      (OPEN[r.no] ? body(r) : '') + '</div>';
+  }
+
+  function vltLine(r) {
+    var p = [];
+    if (r['VLT 검사'] && r['VLT 검사'] !== '미실시') p.push('VLT ' + r['VLT 검사'].replace('검사 ', '') + (r['VLT 검사 날짜'] ? ' ' + when(r['VLT 검사 날짜'], r['VLT 검사 시간']) : ''));
+    if (r['결과 상담 날짜']) p.push('결과 상담 ' + when(r['결과 상담 날짜'], r['결과 상담 시간']));
+    return p.length ? '<div class="vlt">' + esc(p.join(' · ')) + '</div>' : '';
+  }
+
+  function opts(list, cur) {
+    var a = list.slice(); if (cur && a.indexOf(cur) < 0) a.unshift(cur);
+    return '<option value=""></option>' + a.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+  }
+
+  function body(r) {
+    var no = esc(r.no), ph = String(r['연락처']).replace(/\D/g, '');
+    var h = '<div class="body"><div class="acts">' +
+      '<a class="btn blue" href="tel:' + ph + '">전화</a>' +
+      '<a class="btn" data-sms="폰 기본" href="' + esc(smsHref(ph, fill(D.tpl['폰 기본'], r))) + '">문자</a>' +
+      (booked(r) ? '<a class="btn green" data-sms="확정" href="' + esc(smsHref(ph, fill(D.tpl['확정'], r))) + '">확정 문자 보내기</a>' : '') +
+      '<a class="btn wide" data-sms="조율" href="' + esc(smsHref(ph, fill(D.tpl['조율'], r))) + '">조율 문자</a>' +
+      '</div><div class="info">' +
+      (r['학습 고민'] ? '<div><b>학습 고민</b><span>' + esc(r['학습 고민']) + '</span></div>' : '') +
+      (r['관심 프로그램'] ? '<div><b>관심 프로그램</b><span>' + esc(r['관심 프로그램']) + '</span></div>' : '') +
+      (r['남기신 말씀'] ? '<div><b>남기신 말씀</b><span>' + esc(r['남기신 말씀']) + '</span></div>' : '') +
+      '<div><b>희망 일시</b><span>' + esc(when(r['희망 날짜'], r['희망 시간']) || '-') + '</span></div>' +
+      '<div><b>신청</b><span>' + esc((r['신청일시'] || '').slice(0, 16)) + ' · ' + esc(r['구분'] || '') + ' · 번호 ' + no + '</span></div>' +
+      (r['문자 발송 내역'] ? '<div><b>문자 기록</b><span>' + esc(r['문자 발송 내역']) + '</span></div>' : '') +
+      '</div>' +
+      '<div class="sec"><h3>상담 확정</h3><div class="grid2">' +
+      '<div><label class="f">상담 날짜</label><input class="in" type="date" data-f="cdate" value="' + esc(r['확정 날짜'] || (/^\d{4}-/.test(r['희망 날짜']) ? r['희망 날짜'] : '')) + '"></div>' +
+      '<div><label class="f">상담 시간</label><select class="in" data-f="ctime">' + opts(D.times, r['확정 시간'] || (/^\d\d:\d\d$/.test(r['희망 시간']) ? r['희망 시간'] : '')) + '</select></div>' +
+      '<button class="btn blue full" data-act="confirm">상담 확정 (캘린더 등록)</button></div></div>' +
+      '<div class="sec vsec"><h3>VLT 검사</h3><div class="grid2">' +
+      '<div class="full"><label class="f">검사 여부</label><select class="in" data-f="vlt">' + opts(D.vltStatus, r['VLT 검사'] || '') + '</select></div>' +
+      '<div><label class="f">검사 날짜</label><input class="in" type="date" data-f="vdate" value="' + esc(r['VLT 검사 날짜']) + '"></div>' +
+      '<div><label class="f">검사 시간</label><select class="in" data-f="vtime">' + opts(D.times, r['VLT 검사 시간']) + '</select></div>' +
+      '<div><label class="f">결과 상담 날짜</label><input class="in" type="date" data-f="rdate" value="' + esc(r['결과 상담 날짜']) + '"></div>' +
+      '<div><label class="f">결과 상담 시간</label><select class="in" data-f="rtime">' + opts(D.times, r['결과 상담 시간']) + '</select></div>' +
+      '<button class="btn purple full" data-act="savevlt">VLT 저장 (캘린더 등록)</button></div></div>' +
+      '<div class="sec"><h3>학생 정보 · 상태</h3><div class="grid2">' +
+      '<div><label class="f">학생 이름</label><input class="in" data-f="name" value="' + esc(r['학생 이름']) + '"></div>' +
+      '<div><label class="f">학교</label><input class="in" data-f="school" value="' + esc(r['학교']) + '"></div>' +
+      '<div><label class="f">학년</label><select class="in" data-f="grade">' + opts(D.grades, r['학년']) + '</select></div>' +
+      '<div><label class="f">구분</label><select class="in" data-f="kind">' + opts(['정원', '대기', '직접'], r['구분']) + '</select></div>' +
+      '<div><label class="f">예약 상태</label><select class="in" data-f="status">' + opts(D.statuses, r['예약 상태']) + '</select></div>' +
+      '<div><label class="f">등록 여부</label><select class="in" data-f="reg">' + opts(D.regStatus || [], r['등록 여부']) + '</select></div>' +
+      '<div class="full"><label class="f">상담 내용 (매니저도 시트에서 봅니다)</label><textarea class="in memo" data-f="memo">' + esc(r['상담 내용']) + '</textarea></div>' +
+      '<button class="btn blue full" data-act="save">이름·상태 저장</button></div>' +
+      '<div class="msg" data-f="msg"></div></div>' +
+      '<button class="btn del" data-act="delete">이 신청 삭제</button></div>';
+    return h;
+  }
+
+  function val(cardEl, f) { var e = cardEl.querySelector('[data-f="' + f + '"]'); return e ? e.value : ''; }
+  function say(cardEl, t, ok) { var m = cardEl.querySelector('[data-f="msg"]'); if (!m) { toast(t); return; } m.textContent = t; m.className = 'msg show ' + (ok ? 'ok' : 'bad'); }
+  function replaceRow(row) {
+    var i = D.rows.findIndex(function (x) { return String(x.no) === String(row.no); });
+    if (i >= 0) D.rows[i] = row; else D.rows.push(row);
+  }
+
+  document.addEventListener('click', function (e) {
+    var tab = e.target.closest('.tab');
+    if (tab) { TAB = tab.dataset.tab; SELD = ''; render(); window.scrollTo(0, 0); return; }
+    var smsA = e.target.closest('[data-sms]');
+    if (smsA) {
+      var c0 = smsA.closest('.card');
+      var r0 = D.rows.filter(function (x) { return String(x.no) === c0.dataset.no; })[0];
+      run('adminLogPhoneSms', r0.no, smsA.dataset.sms, decodeURIComponent(smsA.getAttribute('href').split('body=')[1] || ''))
+        .then(function (res) { if (res && res.row) { replaceRow(res.row); } }).catch(function () {});
+      return; // 링크는 그대로 열림
+    }
+    var act = e.target.closest('[data-act]');
+    var dc = e.target.closest('.dc[data-date]');
+    if (dc) { SELD = dc.dataset.date; render(); var t = $('dayTitle'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    var nav = e.target.closest('[data-cnav]');
+    if (nav) { var y = +CALM.slice(0, 4), m = +CALM.slice(5, 7) + Number(nav.dataset.cnav); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } CALM = y + '-' + (m < 10 ? '0' : '') + m; SELD = ''; render(); return; }
+    if (!act) return;
+    var cardEl = act.closest('.card'); if (!cardEl) return;
+    var no = cardEl.dataset.no;
+    var a = act.dataset.act;
+    if (a === 'toggle') { OPEN[no] = !OPEN[no]; render(); return; }
+    var edit = { name: val(cardEl, 'name'), school: val(cardEl, 'school'), grade: val(cardEl, 'grade') };
+    if (a === 'confirm') {
+      var d = val(cardEl, 'cdate'), t = val(cardEl, 'ctime');
+      if (!d || !t) { say(cardEl, '상담 날짜와 시간을 골라 주세요.'); return; }
+      act.disabled = true; act.textContent = '확정하는 중…';
+      run('adminConfirm', no, d, t, edit).then(function (res) {
+        if (!res.ok) { act.disabled = false; act.textContent = '상담 확정 (캘린더 등록)'; say(cardEl, res.msg); return; }
+        replaceRow(res.row); render();
+        toast('예약 확정 · 캘린더 등록 완료' + (res.sms ? ' · 문자 ' + res.sms : ''));
+      }).catch(function (err) { act.disabled = false; act.textContent = '상담 확정 (캘린더 등록)'; say(cardEl, '오류: ' + (err.message || err)); });
+    }
+    if (a === 'save') {
+      edit.status = val(cardEl, 'status'); edit.memo = val(cardEl, 'memo'); edit.kind = val(cardEl, 'kind'); edit.reg = val(cardEl, 'reg');
+      if (edit.status === '취소' && !confirm('취소로 바꾸면 캘린더 일정도 지워집니다. 바꿀까요?')) return;
+      act.disabled = true; act.textContent = '저장하는 중…';
+      run('adminSave', no, edit).then(function (res) {
+        act.disabled = false; act.textContent = '이름·상태 저장';
+        if (!res.ok) { say(cardEl, res.msg); return; }
+        replaceRow(res.row); render(); toast('저장했습니다');
+      }).catch(function (err) { act.disabled = false; act.textContent = '이름·상태 저장'; say(cardEl, '오류: ' + (err.message || err)); });
+    }
+    if (a === 'savevlt') {
+      var vd = { vlt: val(cardEl, 'vlt'), vdate: val(cardEl, 'vdate'), vtime: val(cardEl, 'vtime'), rdate: val(cardEl, 'rdate'), rtime: val(cardEl, 'rtime') };
+      act.disabled = true; act.textContent = '저장하는 중…';
+      run('adminSaveVlt', no, vd).then(function (res) {
+        act.disabled = false; act.textContent = 'VLT 저장 (캘린더 등록)';
+        if (!res.ok) { say(cardEl, res.msg); return; }
+        replaceRow(res.row); render(); toast('VLT 저장 · 캘린더 반영 완료');
+      }).catch(function (err) { act.disabled = false; act.textContent = 'VLT 저장 (캘린더 등록)'; say(cardEl, '오류: ' + (err.message || err)); });
+    }
+    if (a === 'delete') {
+      var r = D.rows.filter(function (x) { return String(x.no) === no; })[0];
+      if (!confirm((r['학생 이름'] || '이름 미기재') + ' 신청을 삭제할까요?\n캘린더 일정도 같이 지워지고 되돌릴 수 없습니다.')) return;
+      run('adminDelete', no).then(function (res) {
+        if (!res.ok) { toast(res.msg); return; }
+        D.rows = D.rows.filter(function (x) { return String(x.no) !== no; }); delete OPEN[no]; render(); toast('삭제했습니다');
+      }).catch(function (err) { toast('오류: ' + (err.message || err)); });
+    }
+  });
+
+  /* ── 달력 ── */
+  function renderCal(rows) {
+    var y = +CALM.slice(0, 4), m = +CALM.slice(5, 7);
+    var first = new Date(y, m - 1, 1).getDay(), dim = new Date(y, m, 0).getDate();
+    var map = {};
+    var add = function (d, t, kind, r) { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || r['예약 상태'] === '취소') return; (map[d] = map[d] || []).push({ t: t || '', k: kind, r: r }); };
+    rows.forEach(function (r) {
+      if (booked(r)) add(r['확정 날짜'], r['확정 시간'], '', r);
+      add(r['VLT 검사 날짜'], r['VLT 검사 시간'], 'v', r);
+      add(r['결과 상담 날짜'], r['결과 상담 시간'], 'r', r);
+    });
+    Object.keys(map).forEach(function (k) { map[k].sort(function (a, b) { return a.t < b.t ? -1 : 1; }); });
+    var h = '<div class="cal"><div class="cal-h"><button class="nav" data-cnav="-1">‹</button><b>' + y + '년 ' + m + '월</b><button class="nav" data-cnav="1">›</button></div><div class="cg">' +
+      WD.map(function (w, i) { return '<div class="wd' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; }).join('');
+    for (var i = 0; i < first; i++) h += '<div class="dc blank"></div>';
+    var cnt = 0;
+    for (var d = 1; d <= dim; d++) {
+      var k = CALM + '-' + (d < 10 ? '0' : '') + d, list = map[k] || [];
+      cnt += list.length;
+      h += '<button class="dc' + (k === D.today ? ' today' : '') + (k === SELD ? ' sel' : '') + '" data-date="' + k + '"><span class="d">' + d + '</span>' +
+        list.slice(0, 3).map(function (x) { return '<span class="t' + (x.k ? ' ' + x.k : '') + '">' + esc(x.t) + (x.k === 'v' ? ' 검사' : x.k === 'r' ? ' 결과' : '') + '</span>'; }).join('') +
+        (list.length > 3 ? '<span class="more">+' + (list.length - 3) + '</span>' : '') + '</button>';
+    }
+    h += '</div><div class="legend"><span class="t">■ 상담</span><span class="t v">■ VLT 검사</span><span class="t r">■ 결과 상담</span></div><a class="gcal" href="' + esc(D.calUrl) + '" target="_blank">구글 캘린더 열기</a></div>';
+    $('n-cal').textContent = cnt + '건';
+    $('calBox').innerHTML = h;
+    if (SELD) {
+      var day = (map[SELD] || []), seen = {}, uniq = [];
+      day.forEach(function (x) { if (!seen[x.r.no]) { seen[x.r.no] = 1; uniq.push(x.r); } });
+      $('list').innerHTML = '<div class="dayTitle" id="dayTitle">' + esc(dt(SELD)) + ' 일정 ' + day.length + '건</div>' +
+        (uniq.length ? uniq.map(card).join('') : '<div class="empty">이날 잡힌 일정이 없어요.</div>');
+    } else $('list').innerHTML = '<p class="note">날짜를 누르면 그날 상담 학생이 아래에 나옵니다.</p>';
+  }
+
+  /* ── 직접 추가 ── */
+  function fillAddForm() {
+    $('a-grade').innerHTML = opts(D.grades, '');
+    $('a-time').innerHTML = opts(D.times, '');
+    $('a-progs').innerHTML = D.programs.map(function (p) { return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 14px 0 0;font-size:16px"><input type="checkbox" name="a-prog" value="' + esc(p) + '">' + esc(p) + '</label>'; }).join('');
+  }
+  $('addBtn').onclick = function () { $('a-msg').className = 'msg'; $('addOv').classList.add('show'); setTimeout(function () { $('a-name').focus(); }, 50); };
+  $('a-cancel').onclick = function () { $('addOv').classList.remove('show'); };
+  $('a-phone').addEventListener('input', function () {
+    var d = this.value.replace(/\D/g, '').slice(0, 11);
+    this.value = d.length < 4 ? d : d.length < 8 ? d.slice(0, 3) + '-' + d.slice(3) : d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  });
+  $('a-save').onclick = function () {
+    var b = this;
+    var d = { name: $('a-name').value, phone: $('a-phone').value, school: $('a-school').value, grade: $('a-grade').value,
+      programs: Array.prototype.map.call(document.querySelectorAll('input[name=a-prog]:checked'), function (i) { return i.value; }),
+      date: $('a-date').value, time: $('a-time').value, memo: $('a-memo').value };
+    if ((d.date && !d.time) || (!d.date && d.time)) { $('a-msg').textContent = '날짜와 시간을 둘 다 넣거나 둘 다 비워 주세요.'; $('a-msg').className = 'msg show bad'; return; }
+    b.disabled = true; b.textContent = '추가하는 중…';
+    run('adminAdd', d).then(function (res) {
+      b.disabled = false; b.textContent = '추가하기';
+      if (!res.ok) { $('a-msg').textContent = res.msg; $('a-msg').className = 'msg show bad'; return; }
+      replaceRow(res.row);
+      ['a-name', 'a-phone', 'a-school', 'a-date', 'a-memo'].forEach(function (id) { $(id).value = ''; });
+      $('a-grade').value = ''; $('a-time').value = '';
+      document.querySelectorAll('input[name=a-prog]').forEach(function (i) { i.checked = false; });
+      $('addOv').classList.remove('show');
+      OPEN[res.row.no] = true; TAB = 'all'; render();
+      toast(res.warn || (res.row['예약 상태'] === '예약 확정' ? '추가 · 예약 확정 · 캘린더 등록 완료' : '추가했습니다'));
+    }).catch(function (err) { b.disabled = false; b.textContent = '추가하기'; $('a-msg').textContent = '오류: ' + (err.message || err); $('a-msg').className = 'msg show bad'; });
+  };
+
+  /* ── 출력 ── */
+  $('printBtn').onclick = function () {
+    var rows = filtered(), title, list;
+    if (TAB === 'cal') {
+      list = rows.filter(function (r) { return booked(r) && r['확정 날짜'].slice(0, 7) === CALM; })
+        .sort(function (a, b) { return (a['확정 날짜'] + a['확정 시간']) < (b['확정 날짜'] + b['확정 시간']) ? -1 : 1; });
+      title = CALM.slice(0, 4) + '년 ' + (+CALM.slice(5, 7)) + '월 확정 상담';
+    } else {
+      list = tabRows(TAB, rows).sort(byName);
+      title = { all: '신청 명단', done: '상담 완료 명단', 'new': '미확인 명단' }[TAB];
+    }
+    var now = new Date();
+    $('print').innerHTML = '<h2>' + esc(D.branch) + ' · ' + esc(title) + ' (' + list.length + '명)</h2><p>출력 ' + now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate() + '</p>' +
+      '<table><thead><tr><th style="width:4%">No</th><th style="width:9%">학생</th><th style="width:12%">학교·학년</th><th style="width:11%">연락처</th><th style="width:14%">상담 일시</th><th style="width:12%">관심 프로그램</th><th style="width:8%">상태</th><th style="width:13%">VLT</th><th>학습 고민 / 상담 내용</th></tr></thead><tbody>' +
+      list.map(function (r, i) {
+        var w = booked(r) ? when(r['확정 날짜'], r['확정 시간']) : (r['희망 날짜'] ? '(희망) ' + when(r['희망 날짜'], r['희망 시간']) : '');
+        var memo = [r['학습 고민'], r['상담 내용'] ? '상담 내용: ' + r['상담 내용'] : ''].filter(Boolean).join('\n');
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(r['학생 이름'] || '이름 미기재') + '</td><td>' + esc([r['학교'], sg(r['학년'])].filter(Boolean).join(' ')) + '</td><td>' + esc(r['연락처']) +
+          '</td><td>' + esc(w) + '</td><td>' + esc(r['관심 프로그램']) + '</td><td>' + esc(r['예약 상태']) + '</td><td class="pre">' + esc([r['VLT 검사'] && r['VLT 검사'] !== '미실시' ? r['VLT 검사'] + (r['VLT 검사 날짜'] ? ' ' + when(r['VLT 검사 날짜'], r['VLT 검사 시간']) : '') : '', r['결과 상담 날짜'] ? '결과 상담 ' + when(r['결과 상담 날짜'], r['결과 상담 시간']) : ''].filter(Boolean).join('\n')) + '</td><td class="pre">' + esc(memo) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    window.print();
+  };
+
+  $('q').addEventListener('input', function () { render(); });
+  $('reload').onclick = function () { $('main').style.display = 'none'; $('loading').style.display = ''; $('loading').textContent = '불러오는 중입니다…'; load(); };
+  load();
+</script>
+</body>
+</html>
