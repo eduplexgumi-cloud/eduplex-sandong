@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0B4DA2">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>에듀플렉스 구미산동점 등원 체크</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--b:#0B4DA2;--b2:#2A62C9;--y:#F6C300;--bg:#F3F5F9;--ink:#1E2633;--sub:#6B7484;--line:#DDE2EA;--out:#3D4757}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;user-select:none}
+body{display:flex;flex-direction:column}
+.top{background:#fff;padding:12px 22px;border-bottom:4px solid var(--b);display:flex;align-items:center;justify-content:space-between}
+.top img{height:44px;display:block}
+.top .r{text-align:right}.top .br{font-size:15px;font-weight:700;color:var(--b)}
+.clock{font-size:24px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.wrap{flex:1;width:100%;max-width:620px;margin:0 auto;padding:22px 18px 40px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:30px;margin:6px 0 4px;letter-spacing:-.03em}
+.hint{font-size:17px;color:var(--sub);margin:0 0 18px}
+.dots{display:flex;justify-content:center;gap:16px;margin:0 0 20px}
+.dots i{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--b2);display:block}
+.dots i.on{background:var(--b2)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{font:inherit;font-size:34px;font-weight:700;height:clamp(76px,11vh,110px);border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.pad button:active{background:#E6EEFB}
+.pad .sm{font-size:19px;color:var(--sub)}
+.list{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.list button{font:inherit;font-size:28px;font-weight:800;padding:20px;border-radius:18px;border:2px solid var(--b2);background:#fff;color:var(--b)}
+.list button small{display:block;font-size:16px;font-weight:500;color:var(--sub);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.two button{font:inherit;font-size:34px;font-weight:800;padding:34px 10px;border-radius:20px;border:none;color:#fff}
+.two .in{background:var(--b2)}.two .out{background:var(--out)}
+.two button small{display:block;font-size:16px;font-weight:500;margin-top:6px;opacity:.9}
+.two button.done{background:#E6E9EF;color:var(--sub)}
+.back{margin-top:18px;font:inherit;font-size:18px;background:none;border:none;color:var(--sub);text-decoration:underline}
+.ok{padding:30px 10px}
+.ok .big{font-size:40px;font-weight:800;color:var(--b);margin:14px 0 6px;letter-spacing:-.03em}
+.ok .msg{font-size:21px}
+.ok .t{font-size:17px;color:var(--sub);margin-top:8px}
+.check{width:96px;height:96px;border-radius:50%;background:var(--b2);color:#fff;font-size:58px;line-height:96px;margin:0 auto;box-shadow:0 0 0 8px rgba(246,195,0,.35)}
+.check.o{background:var(--out)}
+.err{color:#B3261E;font-size:17px;margin:14px 0 0;min-height:24px}
+.net{font-size:12px;color:var(--sub);margin-top:2px;min-height:16px}.net.bad{color:#B3261E;font-weight:700}
+</style></head><body>
+<div class="top"><img src="logo.jpg" alt="에듀플렉스"><div class="r"><div class="br">구미산동점 · 등원 체크</div><div class="clock" id="clock"></div><div class="net" id="net"></div></div></div>
+<div class="wrap" id="app"></div>
+<script>
+/* 깃허브에서 바로 뜨는 입구 태블릿 화면
+   - 명단(이름·학년·번호 뒤 4자리·오늘 등하원)은 구글에서 받아 이 태블릿에만 기억 → 번호 누르면 바로 찾음
+   - 등원·하원은 누르자마자 완료 화면, 기록은 뒤에서 구글 출결 시트로 보냄(알림톡도 구글이 보냄)
+   - 인터넷이 끊기면 태블릿에 모아 두었다가 다시 보냄 */
+const X = 'https://script.google.com/macros/s/AKfycbxrqJ25nGDMs1Pn-FjV4qlWMtePoi3Y4qe-2SICM2yKDAVxAJuwZegwv0HynDPB96AMVw/exec';
+const qk = (new URLSearchParams(location.search).get('k') || '').replace(/[^\w]/g, '');
+if (qk) { try { localStorage.setItem('kiosk_k', qk); } catch (e) {} if (history.replaceState) history.replaceState(null, '', location.pathname); }
+const K = qk || (function(){ try { return localStorage.getItem('kiosk_k') || ''; } catch (e) { return ''; } })();
+let code = '', busy = false, timer = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+const hm = () => { const d = new Date(); return d.getHours() + ':' + pad2(d.getMinutes()); };
+function tick(){ $('#clock').textContent = hm(); }
+setInterval(tick, 10000); tick();
+
+/* ---------- 구글과 주고받기 ---------- */
+function rpc(name, args){
+  return fetch(X, { method: 'POST', body: new URLSearchParams({ rpc: name, args: JSON.stringify(args) }) })
+    .then(r => r.json()).then(j => { if (!j.ok) { const e = new Error(j.err || '오류'); e.server = true; throw e; } return j.r; });
+}
+const LS = { get(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } },
+             set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* 명단: { day, list:[{name,grade,l4:[],inT,outT}] } */
+let R = LS.get('kiosk_roster', null);
+function fresh(){ if (R && R.day !== today()) { R.day = today(); R.list.forEach(s => { s.inT = ''; s.outT = ''; }); LS.set('kiosk_roster', R); } }
+fresh();
+let lastLoad = 0;
+function loadRoster(){
+  if (!K) return Promise.resolve();
+  lastLoad = Date.now();
+  return rpc('kioskRoster', [K]).then(r => {
+    // 아직 구글에 안 간 기록은 태블릿 쪽 시각을 살려 둠
+    const Q = LS.get('kiosk_q', []);
+    Q.forEach(q => { if (q.day !== r.day) return; const s = r.list.find(x => x.name === q.name); if (!s) return;
+      if (q.kind === '등원' && !s.inT) s.inT = q.at; if (q.kind === '하원') s.outT = q.at; });
+    R = r; LS.set('kiosk_roster', R); fresh(); net();
+  }).catch(e => { if (e.server) { R = null; LS.set('kiosk_roster', null); home(e.message); } net(); });
+}
+
+/* 보낼 기록 줄 */
+let sending = false, failNote = '';
+function net(){
+  const Q = LS.get('kiosk_q', []), el = $('#net');
+  if (failNote) { el.textContent = failNote; el.className = 'net bad'; return; }
+  el.textContent = Q.length ? '기록 보내는 중 ' + Q.length + '건' : ''; el.className = 'net' + (Q.length && Q.some(q => q.tries > 1) ? ' bad' : '');
+}
+function flush(){
+  if (sending) return;
+  let Q = LS.get('kiosk_q', []);
+  // 날짜가 지난 기록은 시트 날짜가 틀어지므로 보내지 않고 알림
+  const old = Q.filter(q => q.day !== today());
+  if (old.length) { failNote = '어제 기록 ' + old.length + '건 못 보냄: ' + old.map(q => q.name + ' ' + q.kind + ' ' + q.at).join(', '); Q = Q.filter(q => q.day === today()); LS.set('kiosk_q', Q); }
+  net();
+  if (!Q.length) return;
+  sending = true;
+  const q = Q[0];
+  rpc('kioskCheck', q.tries ? [K, q.name, q.kind, q.at] : [K, q.name, q.kind])
+    .then(r => { done(q); })
+    .catch(e => {
+      if (e.server) { failNote = q.name + ' ' + q.kind + ' 기록 안 됨: ' + e.message; done(q); return; }
+      const L = LS.get('kiosk_q', []); const x = L.find(y => y.id === q.id); if (x) { x.tries = (x.tries || 0) + 1; LS.set('kiosk_q', L); }
+      sending = false; net(); setTimeout(flush, 15000);
+    });
+}
+function done(q){ LS.set('kiosk_q', LS.get('kiosk_q', []).filter(y => y.id !== q.id)); sending = false; net(); flush(); }
+
+/* ---------- 화면 ---------- */
+function home(err){
+  clearTimeout(timer); code = ''; busy = false;
+  if (!K) { $('#app').innerHTML = '<h1>주소를 다시 확인해 주세요</h1><p class="hint">관리자에게 받은 태블릿 주소로 열어 주세요.</p>'; return; }
+  $('#app').innerHTML = '<h1>안녕하세요!</h1><p class="hint">학부모님 전화번호 <b>뒤 4자리</b>를 눌러 주세요</p>' +
+    '<div class="dots">' + '<i></i>'.repeat(4) + '</div><div class="pad" id="pad"></div><div class="err" id="err"></div>';
+  ['1','2','3','4','5','6','7','8','9','지우기','0','처음'].forEach(k => {
+    const b = document.createElement('button'); b.textContent = k; if (k.length > 1) b.className = 'sm';
+    b.onclick = () => press(k); $('#pad').appendChild(b);
+  });
+  if (err) $('#err').textContent = err;
+  if (Date.now() - lastLoad > 180000) loadRoster();
+}
+function dots(){ document.querySelectorAll('.dots i').forEach((x, i) => x.classList.toggle('on', i < code.length)); }
+function press(k){
+  if (busy) return;
+  if (k === '처음') return home();
+  if (k === '지우기') { code = code.slice(0, -1); return dots(); }
+  if (code.length >= 4) return;
+  code += k; dots(); $('#err').textContent = '';
+  if (code.length === 4) find();
+}
+function show(list){
+  busy = false;
+  if (!list || !list.length) return home('맞는 번호가 없어요. 다시 눌러 주세요.');
+  if (list.length === 1) return choose(list[0]);
+  pick(list);
+}
+function find(){
+  fresh();
+  const hit = R ? R.list.filter(s => s.l4.indexOf(code) >= 0).slice(0, 8) : [];
+  if (hit.length) return show(hit);
+  // 태블릿 명단에 없으면(새로 등록한 학생 등) 구글에 직접 물어봄
+  busy = true; $('#err').textContent = '찾는 중...';
+  const c = code;
+  rpc('kioskFind', [K, c]).then(list => { show(list); loadRoster(); })
+    .catch(e => home(e.server ? e.message : '인터넷 연결을 확인해 주세요.'));
+}
+function later(){ clearTimeout(timer); timer = setTimeout(home, 20000); }
+function pick(list){
+  $('#app').innerHTML = '<h1>누구인가요?</h1><p class="hint">내 이름을 눌러 주세요</p><div class="list" id="ls"></div><button class="back" id="bk">처음으로</button>';
+  list.forEach(s => {
+    const b = document.createElement('button');
+    b.innerHTML = esc(s.name) + (s.grade ? '<small>' + esc(s.grade) + '</small>' : '');
+    b.onclick = () => choose(s); $('#ls').appendChild(b);
+  });
+  $('#bk').onclick = () => home(); later();
+}
+function choose(s){
+  const inDone = !!s.inT, outDone = !!s.outT;
+  $('#app').innerHTML = '<h1>' + esc(s.name) + '</h1><p class="hint">' + (inDone ? '집에 갈 때는 <b>하원</b>을 눌러 주세요' : '오늘 처음 왔으면 <b>등원</b>을 눌러 주세요') + '</p>' +
+    '<div class="two"><button class="in' + (inDone ? ' done' : '') + '" id="bi">등원' + (inDone ? '<small>' + esc(s.inT) + ' 완료</small>' : '') + '</button>' +
+    '<button class="out' + (outDone ? ' done' : '') + '" id="bo">하원' + (outDone ? '<small>' + esc(s.outT) + ' 완료</small>' : '') + '</button></div>' +
+    '<button class="back" id="bk">처음으로</button>';
+  $('#bi').onclick = () => { if (!inDone) go(s, '등원'); };
+  $('#bo').onclick = () => { if (!outDone) go(s, '하원'); };
+  $('#bk').onclick = () => home(); later();
+}
+function go(s, kind){
+  clearTimeout(timer); busy = true;
+  const at = hm(), day = today();
+  // 태블릿 명단에도 바로 표시 (같은 학생이 다시 눌러도 '이미 체크'로 보이게)
+  const me = R && R.list.find(x => x.name === s.name);
+  if (me) { if (kind === '등원') me.inT = at; else me.outT = at; LS.set('kiosk_roster', R); }
+  const Q = LS.get('kiosk_q', []); Q.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: s.name, kind, at, day, tries: 0 }); LS.set('kiosk_q', Q);
+  flush();
+  const msg = kind === '등원' ? '등원했어요. 오늘도 집중해 봐요!' : '하원했어요. 수고 많았어요!';
+  $('#app').innerHTML = '<div class="ok"><div class="check' + (kind === '하원' ? ' o' : '') + '">✓</div><div class="big">' + esc(s.name) + '</div>' +
+    '<div class="msg">' + msg + '</div><div class="t">' + at + ' ' + kind + '</div></div>';
+  timer = setTimeout(home, 2500);
+}
+$('#net').onclick = () => { failNote = ''; net(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadRoster(); flush(); } });
+window.addEventListener('online', flush);
+setInterval(() => { if (!busy && !code) loadRoster(); }, 180000);
+home(); flush();
+</script></body></html>
