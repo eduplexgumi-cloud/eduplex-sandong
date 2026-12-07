@@ -61,6 +61,7 @@
   .btn.blue { background: var(--brand); border-color: var(--brand); color: #fff; }
   .btn.green { background: var(--green); border-color: var(--green); color: #fff; grid-column: 1 / -1; }
   .btn.wide { grid-column: 1 / -1; }
+  .btn.vltsms { background: #EDE7FB; border-color: #C9B8F2; color: #5B3FB0; font-weight: 700; }
   .btn.del { border-color: #F1C7C3; color: var(--error); background: #fff; margin-top: 18px; width: 100%; font-weight: 600; font-size: 15px; }
   .btn:disabled { opacity: .5; }
   .info { margin: 14px 0 4px; display: grid; gap: 10px; }
@@ -289,6 +290,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       '<a class="btn" data-sms="폰 기본" href="' + esc(smsHref(ph, fill(D.tpl['폰 기본'], r))) + '">문자</a>' +
       (booked(r) ? '<a class="btn green" data-sms="확정" href="' + esc(smsHref(ph, fill(D.tpl['확정'], r))) + '">확정 문자 보내기</a>' : '') +
       '<a class="btn wide" data-sms="조율" href="' + esc(smsHref(ph, fill(D.tpl['조율'], r))) + '">조율 문자</a>' +
+      (r['VLT 검사'] === '검사 완료' && D.tpl['VLT 결과'] ? '<a class="btn wide vltsms" data-sms="VLT 결과" href="' + esc(smsHref(ph, fill(D.tpl['VLT 결과'], r))) + '">VLT 결과 안내 문자 (해석 상담 · 메일)</a>' : '') +
       '</div><div class="info">' +
       (r['학습 고민'] ? '<div><b>학습 고민</b><span>' + esc(r['학습 고민']) + '</span></div>' : '') +
       (r['관심 프로그램'] ? '<div><b>관심 프로그램</b><span>' + esc(r['관심 프로그램']) + '</span></div>' : '') +
