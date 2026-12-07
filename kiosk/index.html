@@ -51,7 +51,7 @@ h1{font-size:30px;margin:6px 0 4px;letter-spacing:-.03em}
    - 인터넷이 끊기면 태블릿에 모아 두었다가 다시 보냄 */
 const X = 'https://script.google.com/macros/s/AKfycbxrqJ25nGDMs1Pn-FjV4qlWMtePoi3Y4qe-2SICM2yKDAVxAJuwZegwv0HynDPB96AMVw/exec';
 const qk = (new URLSearchParams(location.search).get('k') || '').replace(/[^\w]/g, '');
-if (qk) { try { localStorage.setItem('kiosk_k', qk); } catch (e) {} if (history.replaceState) history.replaceState(null, '', location.pathname); }
+if (qk) { try { localStorage.setItem('kiosk_k', qk); } catch (e) {} }
 const K = qk || (function(){ try { return localStorage.getItem('kiosk_k') || ''; } catch (e) { return ''; } })();
 let code = '', busy = false, timer = null;
 const $ = s => document.querySelector(s);
