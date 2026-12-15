@@ -25,7 +25,7 @@
   .ghost { white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 11px; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
   .search { margin-top: 10px; width: 100%; font-size: 17px; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; background: var(--bg); outline: none; }
   .search:focus { border-color: var(--brand); background: #fff; }
-  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
   .tab { white-space: nowrap; letter-spacing: -0.03em; border: 0; border-radius: 10px; padding: 9px 2px; background: var(--bg); color: #3D4757; font-size: 14.5px; font-weight: 700; cursor: pointer; }
   .tab b { display: block; font-size: 19px; line-height: 1.2; }
   .tab.on { background: var(--brand); color: #fff; }
@@ -50,7 +50,7 @@
   .btn.purple { background: #5B3FB0; border-color: #5B3FB0; color: #fff; }
   .vsec h3 { color: #5B3FB0; }
   textarea.in.memo { min-height: 130px; background: #F6FBF8; }
-  .dc .t.v { color: #5B3FB0; } .dc .t.r { color: #1F6E4A; }
+  .dc .t.v { color: #5B3FB0; } .dc .t.r { color: #1F6E4A; } .dc .t.g, .legend .t.g { color: #1F8A4C; } .dc .t.x, .legend .t.x { color: #9AA1AD; text-decoration: line-through; }
   .legend { display: flex; gap: 14px; justify-content: center; margin-top: 8px; font-size: 12.5px; font-weight: 700; }
   .legend .t { color: var(--brand); } .legend .t.v { color: #5B3FB0; } .legend .t.r { color: #1F6E4A; }
 
@@ -79,6 +79,19 @@
   .msg.ok { background: var(--green-soft); color: var(--green); }
   .msg.bad { background: #FDECEA; color: var(--error); }
   .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  .next { margin-top: 3px; font-size: 14.5px; font-weight: 700; color: #B0246B; }
+  .next.late { background: #FFE3F1; border-radius: 8px; padding: 2px 8px; display: inline-block; }
+  .csec h3 { color: #1F6E4A; }
+  .qk { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .qk button { border: 1px solid var(--line); background: #F6F8FB; color: #3D4757; border-radius: 999px; padding: 5px 11px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .qk button.on { background: #1F6E4A; border-color: #1F6E4A; color: #fff; }
+  .chance button.on[data-v="상"] { background: #1F8A4C; border-color: #1F8A4C; }
+  .chance button.on[data-v="중"] { background: #1B4FA0; border-color: #1B4FA0; }
+  .chance button.on[data-v="하"] { background: #6B7280; border-color: #6B7280; }
+  .chance button { font-size: 16px; padding: 7px 18px; }
+  .other { white-space: pre-line; font-size: 14px; color: var(--muted); background: #F6F8FB; border-radius: 10px; padding: 8px 10px; margin-top: 4px; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin-top: 4px; }
+  .chk input { width: 20px; height: 20px; }
 
   .cal { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 14px; }
   .cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -122,7 +135,7 @@
   }
 </style>
 <title>상담 관리 · 에듀플렉스 구미산동점</title><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0a5cac"><link rel="icon" href="../assets/logo.png"><script>(function(){var EXEC="https://script.google.com/macros/s/AKfycbx5cLu4Q2z_vpE9ZUbeOb14ZF41N_AoPAC01AQZQn1qFMZ7sevR2xu7bURKFGvv6ji-Mw/exec";var q=new URLSearchParams(location.search).get('k');if(q)localStorage.setItem('sd_admin_k',q);var K=localStorage.getItem('sd_admin_k')||'';function mk(){var S=null,F=null,o={withSuccessHandler:function(f){S=f;return o},withFailureHandler:function(f){F=f;return o}};
-["adminGetData","adminConfirm","adminSave","adminDelete","adminAdd","adminLogPhoneSms","adminSaveVlt"].forEach(function(n){o[n]=function(){var a=[].slice.call(arguments),s=S,f=F,b={rpc:n,args:JSON.stringify(a)};if(K)b.k=K;if(!K){setTimeout(function(){f&&f(new Error('원장용 주소(끝에 ?k=…가 붙은 주소)로 한 번 열어 주세요.'))});return}
+["adminGetData","adminConfirm","adminSave","adminDelete","adminAdd","adminLogPhoneSms","adminSaveVlt","adminSaveConsult"].forEach(function(n){o[n]=function(){var a=[].slice.call(arguments),s=S,f=F,b={rpc:n,args:JSON.stringify(a)};if(K)b.k=K;if(!K){setTimeout(function(){f&&f(new Error('원장용 주소(끝에 ?k=…가 붙은 주소)로 한 번 열어 주세요.'))});return}
 fetch(EXEC,{method:'POST',body:new URLSearchParams(b)}).then(function(r){return r.json()}).then(function(j){if(j.ok){s&&s(j.r)}else{f&&f(new Error(j.err))}})
 .catch(function(){f&&f(new Error('인터넷 연결을 확인하고 다시 해 주세요.'))})}});return o}
 window.google=window.google||{};google.script=google.script||{};Object.defineProperty(google.script,'run',{get:mk,configurable:true});})();</script></head>
@@ -141,6 +154,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       <button class="tab on" data-tab="all">신청<b id="n-all">0</b></button>
       <button class="tab" data-tab="done">상담 완료<b id="n-done">0</b></button>
       <button class="tab" data-tab="new">미확인<b id="n-new">0</b></button>
+      <button class="tab" data-tab="call">연락할 사람<b id="n-call">0</b></button>
       <button class="tab" data-tab="cal">달력<b id="n-cal">&nbsp;</b></button>
     </div>
   </div>
@@ -239,9 +253,24 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     if (!x && y) return 1; if (x && !y) return -1;
     return String(x).localeCompare(String(y), 'ko') || (+a.no - +b.no);
   }
+  function openReg(r) { return r['예약 상태'] !== '취소' && r['등록 여부'] !== '등록 완료' && r['등록 여부'] !== '미등록'; }
+  function needCall(r) { return /^\d{4}-\d{2}-\d{2}$/.test(r['다음 연락일'] || '') && r['다음 연락일'] <= D.today && openReg(r); }
+  function addDays(n) { var a = D.today.split('-'), x = new Date(+a[0], +a[1] - 1, +a[2] + n); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+  var HEAD_RE = null;
+  function splitNote(text) {
+    if (!HEAD_RE) HEAD_RE = new RegExp('^\\[([^\\]]{1,10})\\]\\s*');
+    var o = {};
+    String(text || '').split('\n').forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var m = line.match(HEAD_RE), cat = m ? m[1] : '기타', b = m ? line.replace(HEAD_RE, '') : line;
+      o[cat] = o[cat] ? o[cat] + ' / ' + b : b;
+    });
+    return o;
+  }
   function tabRows(tab, rows) {
     if (tab === 'done') return rows.filter(function (r) { return r['예약 상태'] === '상담 완료'; });
     if (tab === 'new') return rows.filter(function (r) { return r['예약 상태'] === '신규 신청'; });
+    if (tab === 'call') return rows.filter(function (r) { return needCall(r); });
     return rows.filter(function (r) { return r['예약 상태'] !== '상담 완료'; });
   }
 
@@ -250,10 +279,11 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     $('n-all').textContent = tabRows('all', rows).length;
     $('n-done').textContent = tabRows('done', rows).length;
     $('n-new').textContent = tabRows('new', rows).length;
+    $('n-call').textContent = tabRows('call', rows).length;
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === TAB); });
     if (TAB === 'cal') { renderCal(rows); return; }
     $('calBox').innerHTML = '';
-    var list = tabRows(TAB, rows).sort(byName);
+    var list = tabRows(TAB, rows).sort(TAB === 'call' ? function (a, b) { return a['다음 연락일'] < b['다음 연락일'] ? -1 : a['다음 연락일'] > b['다음 연락일'] ? 1 : byName(a, b); } : byName);
     $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">해당하는 학생이 없어요.</div>';
   }
 
@@ -266,16 +296,46 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       '<div class="head" data-act="toggle"><div class="l1"><div>' + name + '<span class="sg">' + esc([r['학교'], sg(r['학년'])].filter(Boolean).join(' · ')) + '</span></div>' +
       '<span class="chips">' + (r['등록 여부'] ? '<span class="chip" style="background:' + (REG[r['등록 여부']] || ['#EEE', '#555'])[0] + ';color:' + (REG[r['등록 여부']] || ['#EEE', '#555'])[1] + '">' + esc(r['등록 여부']) + '</span>' : '') +
       '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(r['예약 상태']) + '</span></span></div>' + w +
-      vltLine(r) +
+      vltLine(r) + nextLine(r) +
       '<div class="sub">' + esc(r['연락처']) + (r['구분'] && r['구분'] !== '정원' ? ' · ' + esc(r['구분']) : '') + '</div></div>' +
       (OPEN[r.no] ? body(r) : '') + '</div>';
   }
 
+  function nextLine(r) {
+    if (!r['다음 연락일'] || !openReg(r)) return '';
+    var late = r['다음 연락일'] <= D.today;
+    return '<div><span class="next' + (late ? ' late' : '') + '">☎ ' + esc((r['다음 연락일'] < D.today ? '밀림 ' : r['다음 연락일'] === D.today ? '오늘 ' : '') + dt(r['다음 연락일'])) +
+      (r['다음 할 일'] ? ' · ' + esc(r['다음 할 일']) : '') + (r['등록 가능성'] ? ' · 가능성 ' + esc(r['등록 가능성']) : '') + '</span></div>';
+  }
   function vltLine(r) {
     var p = [];
     if (r['VLT 검사'] && r['VLT 검사'] !== '미실시') p.push('VLT ' + r['VLT 검사'].replace('검사 ', '') + (r['VLT 검사 날짜'] ? ' ' + when(r['VLT 검사 날짜'], r['VLT 검사 시간']) : ''));
     if (r['결과 상담 날짜']) p.push('결과 상담 ' + when(r['결과 상담 날짜'], r['결과 상담 시간']));
+    if (r['VLT 결과 전달']) p.push('결과 ' + r['VLT 결과 전달']);
     return p.length ? '<div class="vlt">' + esc(p.join(' · ')) + '</div>' : '';
+  }
+
+  function consultSec(r) {
+    var note = splitNote(r['상담 내용']), used = {};
+    var h = '<div class="sec csec"><h3>상담 기록 (상담 끝나고 적기 · 매니저도 시트에서 봅니다)</h3><div class="grid2">';
+    (D.fields || []).forEach(function (f) {
+      used[f[0]] = 1;
+      h += '<div class="full"><label class="f">' + esc(f[1]) + '</label><textarea class="in" rows="2" style="min-height:52px" data-cf="' + esc(f[0]) + '" placeholder="' + esc(f[2]) + '">' + esc(note[f[0]] || '') + '</textarea>' +
+        (f[3] && f[3].length ? '<div class="qk">' + f[3].map(function (c) { return '<button type="button" data-chip="' + esc(f[0]) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+    });
+    var other = Object.keys(note).filter(function (k) { return !used[k]; }).map(function (k) { return '[' + k + '] ' + note[k]; });
+    if (other.length) h += '<div class="full"><label class="f">그 밖에 적힌 내용 (시트에서 고칠 수 있음)</label><div class="other">' + esc(other.join('\n')) + '</div></div>';
+    var blocks = String(r['등록 걸림돌'] || '').split(/\s*,\s*/).filter(Boolean);
+    h += '<div><label class="f">등록 여부</label><select class="in" data-f="reg">' + opts(D.regStatus || [], r['등록 여부']) + '</select></div>' +
+      '<div><label class="f">등록 가능성</label><div class="qk chance">' + (D.chance || []).map(function (c) { return '<button type="button" data-chance="' + esc(c) + '" data-v="' + esc(c) + '"' + (r['등록 가능성'] === c ? ' class="on"' : '') + '>' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="full"><label class="f">등록 걸림돌 (여러 개 고를 수 있음)</label><div class="qk">' + (D.blocks || []).map(function (c) { return '<button type="button" data-block="' + esc(c) + '"' + (blocks.indexOf(c) >= 0 ? ' class="on"' : '') + '>' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      '<div><label class="f">다음 연락일</label><input class="in" type="date" data-f="ndate" value="' + esc(r['다음 연락일']) + '"></div>' +
+      '<div><label class="f">빠르게 고르기</label><div class="qk">' + [['내일', 1], ['3일 뒤', 3], ['1주 뒤', 7], ['지움', 0]].map(function (x) { return '<button type="button" data-nd="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="full"><label class="f">다음 할 일</label><input class="in" data-f="ntodo" value="' + esc(r['다음 할 일']) + '" placeholder="예: 성적표 받기, 등록 여부 전화">' +
+      '<div class="qk">' + ['등록 여부 전화', '성적표 받기', 'VLT 검사 안내', '체험 수업 안내', '결과 상담 잡기'].map(function (c) { return '<button type="button" data-todo="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      (BOOKED.indexOf(r['예약 상태']) >= 0 && r['예약 상태'] !== '상담 완료' ? '<label class="chk full"><input type="checkbox" data-f="cdone" checked> 예약 상태를 "상담 완료"로 바꾸기</label>' : '') +
+      '<button class="btn full" style="background:#1F6E4A;border-color:#1F6E4A;color:#fff" data-act="savecons">상담 기록 저장</button></div></div>';
+    return h;
   }
 
   function opts(list, cur) {
@@ -309,15 +369,15 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       '<div><label class="f">검사 시간</label><select class="in" data-f="vtime">' + opts(D.times, r['VLT 검사 시간']) + '</select></div>' +
       '<div><label class="f">결과 상담 날짜</label><input class="in" type="date" data-f="rdate" value="' + esc(r['결과 상담 날짜']) + '"></div>' +
       '<div><label class="f">결과 상담 시간</label><select class="in" data-f="rtime">' + opts(D.times, r['결과 상담 시간']) + '</select></div>' +
+      '<div class="full"><label class="f">결과지 전달</label><select class="in" data-f="vsend">' + opts(D.vltSend || [], r['VLT 결과 전달'] || '') + '</select></div>' +
       '<button class="btn purple full" data-act="savevlt">VLT 저장 (캘린더 등록)</button></div></div>' +
+      consultSec(r) +
       '<div class="sec"><h3>학생 정보 · 상태</h3><div class="grid2">' +
       '<div><label class="f">학생 이름</label><input class="in" data-f="name" value="' + esc(r['학생 이름']) + '"></div>' +
       '<div><label class="f">학교</label><input class="in" data-f="school" value="' + esc(r['학교']) + '"></div>' +
       '<div><label class="f">학년</label><select class="in" data-f="grade">' + opts(D.grades, r['학년']) + '</select></div>' +
       '<div><label class="f">구분</label><select class="in" data-f="kind">' + opts(['정원', '대기', '직접'], r['구분']) + '</select></div>' +
       '<div><label class="f">예약 상태</label><select class="in" data-f="status">' + opts(D.statuses, r['예약 상태']) + '</select></div>' +
-      '<div><label class="f">등록 여부</label><select class="in" data-f="reg">' + opts(D.regStatus || [], r['등록 여부']) + '</select></div>' +
-      '<div class="full"><label class="f">상담 내용 (매니저도 시트에서 봅니다)</label><textarea class="in memo" data-f="memo">' + esc(r['상담 내용']) + '</textarea></div>' +
       '<button class="btn blue full" data-act="save">이름·상태 저장</button></div>' +
       '<div class="msg" data-f="msg"></div></div>' +
       '<button class="btn del" data-act="delete">이 신청 삭제</button></div>';
@@ -342,6 +402,16 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
         .then(function (res) { if (res && res.row) { replaceRow(res.row); } }).catch(function () {});
       return; // 링크는 그대로 열림
     }
+    var chip = e.target.closest('[data-chip]');
+    if (chip) { var ta = chip.closest('.full').querySelector('textarea'); var cur = ta.value.trim(); if (cur.indexOf(chip.textContent) < 0) ta.value = cur ? cur + ', ' + chip.textContent : chip.textContent; return; }
+    var ch = e.target.closest('[data-chance]');
+    if (ch) { var was = ch.classList.contains('on'); ch.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.remove('on'); }); if (!was) ch.classList.add('on'); return; }
+    var bk = e.target.closest('[data-block]');
+    if (bk) { bk.classList.toggle('on'); return; }
+    var nd = e.target.closest('[data-nd]');
+    if (nd) { nd.closest('.grid2').querySelector('[data-f="ndate"]').value = +nd.dataset.nd ? addDays(+nd.dataset.nd) : ''; return; }
+    var td = e.target.closest('[data-todo]');
+    if (td) { td.closest('.full').querySelector('[data-f="ntodo"]').value = td.textContent; return; }
     var act = e.target.closest('[data-act]');
     var dc = e.target.closest('.dc[data-date]');
     if (dc) { SELD = dc.dataset.date; render(); var t = $('dayTitle'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -364,7 +434,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       }).catch(function (err) { act.disabled = false; act.textContent = '상담 확정 (캘린더 등록)'; say(cardEl, '오류: ' + (err.message || err)); });
     }
     if (a === 'save') {
-      edit.status = val(cardEl, 'status'); edit.memo = val(cardEl, 'memo'); edit.kind = val(cardEl, 'kind'); edit.reg = val(cardEl, 'reg');
+      edit.status = val(cardEl, 'status'); edit.kind = val(cardEl, 'kind');
       if (edit.status === '취소' && !confirm('취소로 바꾸면 캘린더 일정도 지워집니다. 바꿀까요?')) return;
       act.disabled = true; act.textContent = '저장하는 중…';
       run('adminSave', no, edit).then(function (res) {
@@ -374,13 +444,27 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       }).catch(function (err) { act.disabled = false; act.textContent = '이름·상태 저장'; say(cardEl, '오류: ' + (err.message || err)); });
     }
     if (a === 'savevlt') {
-      var vd = { vlt: val(cardEl, 'vlt'), vdate: val(cardEl, 'vdate'), vtime: val(cardEl, 'vtime'), rdate: val(cardEl, 'rdate'), rtime: val(cardEl, 'rtime') };
+      var vd = { vlt: val(cardEl, 'vlt'), vdate: val(cardEl, 'vdate'), vtime: val(cardEl, 'vtime'), rdate: val(cardEl, 'rdate'), rtime: val(cardEl, 'rtime'), send: val(cardEl, 'vsend') };
       act.disabled = true; act.textContent = '저장하는 중…';
       run('adminSaveVlt', no, vd).then(function (res) {
         act.disabled = false; act.textContent = 'VLT 저장 (캘린더 등록)';
         if (!res.ok) { say(cardEl, res.msg); return; }
         replaceRow(res.row); render(); toast('VLT 저장 · 캘린더 반영 완료');
       }).catch(function (err) { act.disabled = false; act.textContent = 'VLT 저장 (캘린더 등록)'; say(cardEl, '오류: ' + (err.message || err)); });
+    }
+    if (a === 'savecons') {
+      var fields = {};
+      cardEl.querySelectorAll('[data-cf]').forEach(function (t) { fields[t.dataset.cf] = t.value; });
+      var on = cardEl.querySelector('[data-chance].on'), dn = cardEl.querySelector('[data-f="cdone"]');
+      var cd = { fields: fields, reg: val(cardEl, 'reg'), chance: on ? on.dataset.chance : '',
+        blocks: Array.prototype.map.call(cardEl.querySelectorAll('[data-block].on'), function (b) { return b.dataset.block; }),
+        nextDate: val(cardEl, 'ndate'), nextTodo: val(cardEl, 'ntodo'), done: !!(dn && dn.checked) };
+      act.disabled = true; act.textContent = '저장하는 중…';
+      run('adminSaveConsult', no, cd).then(function (res) {
+        act.disabled = false; act.textContent = '상담 기록 저장';
+        if (!res.ok) { say(cardEl, res.msg); return; }
+        replaceRow(res.row); render(); toast('상담 기록을 저장했습니다' + (res.row['다음 연락일'] ? ' · 다음 연락 ' + dt(res.row['다음 연락일']) : ''));
+      }).catch(function (err) { act.disabled = false; act.textContent = '상담 기록 저장'; say(cardEl, '오류: ' + (err.message || err)); });
     }
     if (a === 'delete') {
       var r = D.rows.filter(function (x) { return String(x.no) === no; })[0];
@@ -397,9 +481,10 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     var y = +CALM.slice(0, 4), m = +CALM.slice(5, 7);
     var first = new Date(y, m - 1, 1).getDay(), dim = new Date(y, m, 0).getDate();
     var map = {};
-    var add = function (d, t, kind, r) { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || r['예약 상태'] === '취소') return; (map[d] = map[d] || []).push({ t: t || '', k: kind, r: r }); };
+    var add = function (d, t, kind, r) { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || (r['예약 상태'] === '취소' && kind !== 'x')) return; (map[d] = map[d] || []).push({ t: t || '', k: kind, r: r }); };
     rows.forEach(function (r) {
-      if (booked(r)) add(r['확정 날짜'], r['확정 시간'], '', r);
+      if (booked(r)) add(r['확정 날짜'], r['확정 시간'], r['등록 여부'] === '등록 완료' ? 'g' : '', r);
+      if (r['예약 상태'] === '취소') add(r['확정 날짜'] || r['희망 날짜'], r['확정 시간'] || r['희망 시간'], 'x', r);
       add(r['VLT 검사 날짜'], r['VLT 검사 시간'], 'v', r);
       add(r['결과 상담 날짜'], r['결과 상담 시간'], 'r', r);
     });
@@ -412,10 +497,10 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       var k = CALM + '-' + (d < 10 ? '0' : '') + d, list = map[k] || [];
       cnt += list.length;
       h += '<button class="dc' + (k === D.today ? ' today' : '') + (k === SELD ? ' sel' : '') + '" data-date="' + k + '"><span class="d">' + d + '</span>' +
-        list.slice(0, 3).map(function (x) { return '<span class="t' + (x.k ? ' ' + x.k : '') + '">' + esc(x.t) + (x.k === 'v' ? ' 검사' : x.k === 'r' ? ' 결과' : '') + '</span>'; }).join('') +
+        list.slice(0, 3).map(function (x) { return '<span class="t' + (x.k ? ' ' + x.k : '') + '">' + esc(x.t) + ' ' + esc(String(x.r['학생 이름'] || '').slice(0, 3)) + (x.k === 'v' ? ' 검사' : x.k === 'r' ? ' 결과' : x.k === 'g' ? ' ✔' : x.k === 'x' ? ' 취소' : '') + '</span>'; }).join('') +
         (list.length > 3 ? '<span class="more">+' + (list.length - 3) + '</span>' : '') + '</button>';
     }
-    h += '</div><div class="legend"><span class="t">■ 상담</span><span class="t v">■ VLT 검사</span><span class="t r">■ 결과 상담</span></div><a class="gcal" href="' + esc(D.calUrl) + '" target="_blank">구글 캘린더 열기</a></div>';
+    h += '</div><div class="legend"><span class="t">■ 상담</span><span class="t v">■ VLT 검사</span><span class="t r">■ 결과 상담</span><span class="t g">✔ 등록</span><span class="t x">취소</span></div><a class="gcal" href="' + esc(D.calUrl) + '" target="_blank">구글 캘린더 열기</a></div>';
     $('n-cal').textContent = cnt + '건';
     $('calBox').innerHTML = h;
     if (SELD) {
