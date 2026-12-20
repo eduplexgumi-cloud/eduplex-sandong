@@ -7,7 +7,7 @@
 <style>
   :root {
     --brand: #1B4FA0; --brand-deep: #133A78; --brand-soft: #EEF3FB; --accent: #F2C800;
-    --ink: #1C2433; --muted: #667085; --line: #DCE2EC; --bg: #F3F5F9; --error: #C0362C;
+    --ink: #1C2433; --muted: #4A5466; --line: #DCE2EC; --bg: #F3F5F9; --error: #C0362C;
     --green: #1F8A4C; --green-soft: #E3F4EA;
   }
   * { box-sizing: border-box; }
@@ -25,7 +25,7 @@
   .ghost { white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 11px; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
   .search { margin-top: 10px; width: 100%; font-size: 17px; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; background: var(--bg); outline: none; }
   .search:focus { border-color: var(--brand); background: #fff; }
-  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
   .tab { white-space: nowrap; letter-spacing: -0.03em; border: 0; border-radius: 10px; padding: 9px 2px; background: var(--bg); color: #3D4757; font-size: 14.5px; font-weight: 700; cursor: pointer; }
   .tab b { display: block; font-size: 19px; line-height: 1.2; }
   .tab.on { background: var(--brand); color: #fff; }
@@ -118,6 +118,18 @@
   .toast.show { display: block; }
   .loading { text-align: center; padding: 60px 0; color: var(--muted); }
 
+  /* 접어 두는 칸: 가끔 쓰는 것 */
+  details.fold { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: #FAFBFD; }
+  details.fold > summary { list-style: none; cursor: pointer; padding: 12px 14px; font-size: 15.5px; font-weight: 700; color: #3D4757; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::after { content: '열기 ▾'; float: right; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+  details.fold[open] > summary::after { content: '접기 ▴'; }
+  details.fold > .in2 { padding: 0 14px 14px; }
+  details.fold .sec { margin-top: 0; padding-top: 0; border-top: 0; }
+  .sms2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn.del { margin-top: 12px; border-color: var(--line); color: #8A93A0; font-size: 14px; }
+  .sec h3 { font-size: 16px; color: var(--ink); }
+  .csec h3 { color: var(--ink); }
   #print { display: none; }
   @media (min-width: 700px) { .acts { grid-template-columns: repeat(4, 1fr); } .btn.green, .btn.wide { grid-column: span 2; } }
   @media print {
@@ -146,15 +158,13 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       <h1><small id="branch">에듀플렉스</small>상담 관리</h1>
       <div class="r">
         <button class="ghost" id="reload">새로고침</button>
-        <button class="ghost" id="printBtn">출력</button>
       </div>
     </div>
     <input class="search" id="q" type="search" placeholder="이름 또는 전화번호 뒷자리 검색" autocomplete="off">
     <div class="tabs" id="tabs">
-      <button class="tab on" data-tab="all">신청<b id="n-all">0</b></button>
-      <button class="tab" data-tab="done">상담 완료<b id="n-done">0</b></button>
-      <button class="tab" data-tab="new">미확인<b id="n-new">0</b></button>
-      <button class="tab" data-tab="call">연락할 사람<b id="n-call">0</b></button>
+      <button class="tab on" data-tab="todo">할 일<b id="n-todo">0</b></button>
+      <button class="tab" data-tab="book">예약<b id="n-book">0</b></button>
+      <button class="tab" data-tab="all">전체<b id="n-all">0</b></button>
       <button class="tab" data-tab="cal">달력<b id="n-cal">&nbsp;</b></button>
     </div>
   </div>
@@ -196,7 +206,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <div id="print"></div>
 
 <script>
-  var D = null, TAB = 'all', OPEN = {}, CALM = '', SELD = '';
+  var D = null, TAB = 'todo', OPEN = {}, CALM = '', SELD = '';
   var BOOKED = ['예약 확정', '일정 변경', '상담 완료'];
   var REG = { '등록 완료': ['#1F8A4C', '#FFFFFF'], '등록 검토 중': ['#DCEBFF', '#1B4FA0'], '추가 상담 예정': ['#EDE7FB', '#5B3FB0'], '등록 보류': ['#FFF4CE', '#8A6A00'], '미등록': ['#EDEDED', '#6B7280'] };
   var COLOR = { '신규 신청': ['#FFF4CE', '#8A6A00'], '일정 확인 중': ['#FDE7C8', '#9A5B00'], '예약 확정': ['#DCEBFF', '#1B4FA0'],
@@ -220,7 +230,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       D = d;
       $('branch').textContent = d.branch;
       $('loading').style.display = 'none'; $('main').style.display = '';
-      $('modeNote').innerHTML = String(d.smsMode).trim() === '실제' ? '' : '<span class="mode">문자 테스트 모드</span> 자동 문자는 기록만 되고 실제로 나가지 않습니다. 카드의 문자 버튼은 폰 문자앱으로 직접 보냅니다.';
+      $('modeNote').innerHTML = String(d.smsMode).trim() === '실제' ? '' : '<span class="mode">문자 테스트 모드</span> 자동 문자는 아직 실제로 나가지 않습니다.';
       if (!CALM) CALM = d.today.slice(0, 7);
       fillAddForm();
       render();
@@ -267,24 +277,29 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     });
     return o;
   }
+  /* 탭: 할 일(새 신청·일정 확인·부재중·오늘까지 연락할 사람) / 예약(다가오는 상담, 날짜순) / 전체(최근 신청이 위) */
+  var TODO_ST = ['신규 신청', '일정 확인 중', '부재중', '재연락 필요'];
+  function isTodo(r) { return TODO_ST.indexOf(r['예약 상태']) >= 0 || needCall(r); }
+  function isBook(r) { return booked(r) && r['예약 상태'] !== '상담 완료' && r['확정 날짜'] >= D.today; }
+  function newest(a, b) { return String(b['신청일시'] || '').localeCompare(String(a['신청일시'] || '')) || (+b.no - +a.no); }
+  function byWhen(a, b) { var x = (a['확정 날짜'] || '') + (a['확정 시간'] || ''), y = (b['확정 날짜'] || '') + (b['확정 시간'] || ''); return x < y ? -1 : x > y ? 1 : 0; }
   function tabRows(tab, rows) {
-    if (tab === 'done') return rows.filter(function (r) { return r['예약 상태'] === '상담 완료'; });
-    if (tab === 'new') return rows.filter(function (r) { return r['예약 상태'] === '신규 신청'; });
-    if (tab === 'call') return rows.filter(function (r) { return needCall(r); });
-    return rows.filter(function (r) { return r['예약 상태'] !== '상담 완료'; });
+    if (tab === 'todo') return rows.filter(isTodo);
+    if (tab === 'book') return rows.filter(isBook);
+    return rows.slice();
   }
 
   function render() {
     var rows = filtered();
-    $('n-all').textContent = tabRows('all', rows).length;
-    $('n-done').textContent = tabRows('done', rows).length;
-    $('n-new').textContent = tabRows('new', rows).length;
-    $('n-call').textContent = tabRows('call', rows).length;
+    $('n-todo').textContent = tabRows('todo', rows).length;
+    $('n-book').textContent = tabRows('book', rows).length;
+    $('n-all').textContent = rows.length;
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === TAB); });
     if (TAB === 'cal') { renderCal(rows); return; }
     $('calBox').innerHTML = '';
-    var list = tabRows(TAB, rows).sort(TAB === 'call' ? function (a, b) { return a['다음 연락일'] < b['다음 연락일'] ? -1 : a['다음 연락일'] > b['다음 연락일'] ? 1 : byName(a, b); } : byName);
-    $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">해당하는 학생이 없어요.</div>';
+    var list = tabRows(TAB, rows).sort(TAB === 'book' ? byWhen : newest);
+    var empty = { todo: '지금 할 일이 없어요.', book: '다가오는 예약이 없어요.', all: '신청이 없어요.' }[TAB];
+    $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">' + empty + '</div>';
   }
 
   function card(r) {
@@ -294,10 +309,10 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     var name = r['학생 이름'] ? '<span class="nm">' + esc(r['학생 이름']) + '</span>' : '<span class="nm none">이름 미기재</span>';
     return '<div class="card' + (OPEN[r.no] ? ' open' : '') + '" data-no="' + esc(r.no) + '">' +
       '<div class="head" data-act="toggle"><div class="l1"><div>' + name + '<span class="sg">' + esc([r['학교'], sg(r['학년'])].filter(Boolean).join(' · ')) + '</span></div>' +
-      '<span class="chips">' + (r['등록 여부'] ? '<span class="chip" style="background:' + (REG[r['등록 여부']] || ['#EEE', '#555'])[0] + ';color:' + (REG[r['등록 여부']] || ['#EEE', '#555'])[1] + '">' + esc(r['등록 여부']) + '</span>' : '') +
-      '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(r['예약 상태']) + '</span></span></div>' + w +
-      vltLine(r) + nextLine(r) +
-      '<div class="sub">' + esc(r['연락처']) + (r['구분'] && r['구분'] !== '정원' ? ' · ' + esc(r['구분']) : '') + '</div></div>' +
+      '<span class="chips">' + (r['등록 여부'] === '등록 완료' ? '<span class="chip" style="background:#1F8A4C;color:#fff">등록</span>' :
+        '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(r['예약 상태']) + '</span>') + '</span></div>' + w +
+      nextLine(r) +
+      '<div class="sub">' + esc(r['연락처']) + '</div></div>' +
       (OPEN[r.no] ? body(r) : '') + '</div>';
   }
 
@@ -305,7 +320,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     if (!r['다음 연락일'] || !openReg(r)) return '';
     var late = r['다음 연락일'] <= D.today;
     return '<div><span class="next' + (late ? ' late' : '') + '">☎ ' + esc((r['다음 연락일'] < D.today ? '밀림 ' : r['다음 연락일'] === D.today ? '오늘 ' : '') + dt(r['다음 연락일'])) +
-      (r['다음 할 일'] ? ' · ' + esc(r['다음 할 일']) : '') + (r['등록 가능성'] ? ' · 가능성 ' + esc(r['등록 가능성']) : '') + '</span></div>';
+      '</span></div>';
   }
   function vltLine(r) {
     var p = [];
@@ -317,7 +332,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 
   function consultSec(r) {
     var note = splitNote(r['상담 내용']), used = {};
-    var h = '<div class="sec csec"><h3>상담 기록 (상담 끝나고 적기 · 매니저도 시트에서 봅니다)</h3><div class="grid2">';
+    var h = '<div class="sec csec"><h3>상담 기록</h3><div class="grid2">';
     (D.fields || []).forEach(function (f) {
       used[f[0]] = 1;
       h += '<div class="full"><label class="f">' + esc(f[1]) + '</label><textarea class="in" rows="2" style="min-height:52px" data-cf="' + esc(f[0]) + '" placeholder="' + esc(f[2]) + '">' + esc(note[f[0]] || '') + '</textarea>' +
@@ -326,14 +341,15 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     var other = Object.keys(note).filter(function (k) { return !used[k]; }).map(function (k) { return '[' + k + '] ' + note[k]; });
     if (other.length) h += '<div class="full"><label class="f">그 밖에 적힌 내용 (시트에서 고칠 수 있음)</label><div class="other">' + esc(other.join('\n')) + '</div></div>';
     var blocks = String(r['등록 걸림돌'] || '').split(/\s*,\s*/).filter(Boolean);
-    h += '<div><label class="f">등록 여부</label><select class="in" data-f="reg">' + opts(D.regStatus || [], r['등록 여부']) + '</select></div>' +
-      '<div><label class="f">등록 가능성</label><div class="qk chance">' + (D.chance || []).map(function (c) { return '<button type="button" data-chance="' + esc(c) + '" data-v="' + esc(c) + '"' + (r['등록 가능성'] === c ? ' class="on"' : '') + '>' + esc(c) + '</button>'; }).join('') + '</div></div>' +
-      '<div class="full"><label class="f">등록 걸림돌 (여러 개 고를 수 있음)</label><div class="qk">' + (D.blocks || []).map(function (c) { return '<button type="button" data-block="' + esc(c) + '"' + (blocks.indexOf(c) >= 0 ? ' class="on"' : '') + '>' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+    h += '<div class="full"><label class="f">등록 여부</label><select class="in" data-f="reg">' + opts(D.regStatus || [], r['등록 여부']) + '</select></div>' +
       '<div><label class="f">다음 연락일</label><input class="in" type="date" data-f="ndate" value="' + esc(r['다음 연락일']) + '"></div>' +
       '<div><label class="f">빠르게 고르기</label><div class="qk">' + [['내일', 1], ['3일 뒤', 3], ['1주 뒤', 7], ['지움', 0]].map(function (x) { return '<button type="button" data-nd="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="full"><label class="f">다음 할 일</label><input class="in" data-f="ntodo" value="' + esc(r['다음 할 일']) + '" placeholder="예: 성적표 받기, 등록 여부 전화">' +
-      '<div class="qk">' + ['등록 여부 전화', '성적표 받기', 'VLT 검사 안내', '체험 수업 안내', '결과 상담 잡기'].map(function (c) { return '<button type="button" data-todo="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      '<input type="hidden" data-f="ntodo" value="' + esc(r['다음 할 일']) + '">' +
       (BOOKED.indexOf(r['예약 상태']) >= 0 && r['예약 상태'] !== '상담 완료' ? '<label class="chk full"><input type="checkbox" data-f="cdone" checked> 예약 상태를 "상담 완료"로 바꾸기</label>' : '') +
+      '<details class="fold full" style="margin-top:4px"><summary>등록 가능성 · 걸림돌</summary><div class="in2"><div class="grid2">' +
+      '<div class="full"><label class="f">등록 가능성</label><div class="qk chance">' + (D.chance || []).map(function (c) { return '<button type="button" data-chance="' + esc(c) + '" data-v="' + esc(c) + '"' + (r['등록 가능성'] === c ? ' class="on"' : '') + '>' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="full"><label class="f">등록 걸림돌 (여러 개 고를 수 있음)</label><div class="qk">' + (D.blocks || []).map(function (c) { return '<button type="button" data-block="' + esc(c) + '"' + (blocks.indexOf(c) >= 0 ? ' class="on"' : '') + '>' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      '</div></div></details>' +
       '<button class="btn full" style="background:#1F6E4A;border-color:#1F6E4A;color:#fff" data-act="savecons">상담 기록 저장</button></div></div>';
     return h;
   }
@@ -345,25 +361,25 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 
   function body(r) {
     var no = esc(r.no), ph = String(r['연락처']).replace(/\D/g, '');
+    var vltOn = r['VLT 검사'] && r['VLT 검사'] !== '미실시' && !r['VLT 결과 전달'];
     var h = '<div class="body"><div class="acts">' +
       '<a class="btn blue" href="tel:' + ph + '">전화</a>' +
       '<a class="btn" data-sms="폰 기본" href="' + esc(smsHref(ph, fill(D.tpl['폰 기본'], r))) + '">문자</a>' +
       (booked(r) ? '<a class="btn green" data-sms="확정" href="' + esc(smsHref(ph, fill(D.tpl['확정'], r))) + '">확정 문자 보내기</a>' : '') +
-      '<a class="btn wide" data-sms="조율" href="' + esc(smsHref(ph, fill(D.tpl['조율'], r))) + '">조율 문자</a>' +
-      (r['VLT 검사'] === '검사 완료' && D.tpl['VLT 결과'] ? '<a class="btn wide vltsms" data-sms="VLT 결과" href="' + esc(smsHref(ph, fill(D.tpl['VLT 결과'], r))) + '">VLT 결과 안내 문자 (해석 상담 · 메일)</a>' : '') +
-      '</div><div class="info">' +
+      '</div><div class="msg" data-f="msg"></div><div class="info">' +
       (r['학습 고민'] ? '<div><b>학습 고민</b><span>' + esc(r['학습 고민']) + '</span></div>' : '') +
       (r['관심 프로그램'] ? '<div><b>관심 프로그램</b><span>' + esc(r['관심 프로그램']) + '</span></div>' : '') +
       (r['남기신 말씀'] ? '<div><b>남기신 말씀</b><span>' + esc(r['남기신 말씀']) + '</span></div>' : '') +
-      '<div><b>희망 일시</b><span>' + esc(when(r['희망 날짜'], r['희망 시간']) || '-') + '</span></div>' +
-      '<div><b>신청</b><span>' + esc((r['신청일시'] || '').slice(0, 16)) + ' · ' + esc(r['구분'] || '') + ' · 번호 ' + no + '</span></div>' +
-      (r['문자 발송 내역'] ? '<div><b>문자 기록</b><span>' + esc(r['문자 발송 내역']) + '</span></div>' : '') +
+      (booked(r) ? '' : '<div><b>희망 일시</b><span>' + esc(when(r['희망 날짜'], r['희망 시간']) || '-') + '</span></div>') +
       '</div>' +
-      '<div class="sec"><h3>상담 확정</h3><div class="grid2">' +
+      '<div class="sec"><h3>' + (booked(r) ? '상담 일시 바꾸기' : '상담 확정') + '</h3><div class="grid2">' +
       '<div><label class="f">상담 날짜</label><input class="in" type="date" data-f="cdate" value="' + esc(r['확정 날짜'] || (/^\d{4}-/.test(r['희망 날짜']) ? r['희망 날짜'] : '')) + '"></div>' +
       '<div><label class="f">상담 시간</label><select class="in" data-f="ctime">' + opts(D.times, r['확정 시간'] || (/^\d\d:\d\d$/.test(r['희망 시간']) ? r['희망 시간'] : '')) + '</select></div>' +
       '<button class="btn blue full" data-act="confirm">상담 확정 (캘린더 등록)</button></div></div>' +
-      '<div class="sec vsec"><h3>VLT 검사</h3><div class="grid2">' +
+      consultSec(r) +
+      '<details class="fold"' + (vltOn ? ' open' : '') + '><summary>VLT 검사' + (vltOn ? ' · 진행 중' : '') + '</summary><div class="in2">' +
+      vltLine(r) +
+      '<div class="sec vsec"><div class="grid2">' +
       '<div class="full"><label class="f">검사 여부</label><select class="in" data-f="vlt">' + opts(D.vltStatus, r['VLT 검사'] || '') + '</select></div>' +
       '<div><label class="f">검사 날짜</label><input class="in" type="date" data-f="vdate" value="' + esc(r['VLT 검사 날짜']) + '"></div>' +
       '<div><label class="f">검사 시간</label><select class="in" data-f="vtime">' + opts(D.times, r['VLT 검사 시간']) + '</select></div>' +
@@ -371,16 +387,23 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       '<div><label class="f">결과 상담 시간</label><select class="in" data-f="rtime">' + opts(D.times, r['결과 상담 시간']) + '</select></div>' +
       '<div class="full"><label class="f">결과지 전달</label><select class="in" data-f="vsend">' + opts(D.vltSend || [], r['VLT 결과 전달'] || '') + '</select></div>' +
       '<button class="btn purple full" data-act="savevlt">VLT 저장 (캘린더 등록)</button></div></div>' +
-      consultSec(r) +
-      '<div class="sec"><h3>학생 정보 · 상태</h3><div class="grid2">' +
+      (r['VLT 검사'] === '검사 완료' && D.tpl['VLT 결과'] ? '<a class="btn vltsms" style="margin-top:8px" data-sms="VLT 결과" href="' + esc(smsHref(ph, fill(D.tpl['VLT 결과'], r))) + '">VLT 결과 안내 문자</a>' : '') +
+      '</div></details>' +
+      '<details class="fold"><summary>그 밖에 (조율 문자 · 학생 정보 · 상태 · 삭제)</summary><div class="in2">' +
+      '<div class="sms2"><a class="btn" data-sms="조율" href="' + esc(smsHref(ph, fill(D.tpl['조율'], r))) + '">조율 문자</a></div>' +
+      '<div class="info">' +
+      (booked(r) ? '<div><b>희망 일시</b><span>' + esc(when(r['희망 날짜'], r['희망 시간']) || '-') + '</span></div>' : '') +
+      '<div><b>신청</b><span>' + esc((r['신청일시'] || '').slice(0, 16)) + ' · ' + esc(r['구분'] || '') + ' · 번호 ' + no + '</span></div>' +
+      (r['문자 발송 내역'] ? '<div><b>문자 기록</b><span>' + esc(r['문자 발송 내역']) + '</span></div>' : '') +
+      '</div>' +
+      '<div class="sec" style="margin-top:12px"><h3>학생 정보 · 상태</h3><div class="grid2">' +
       '<div><label class="f">학생 이름</label><input class="in" data-f="name" value="' + esc(r['학생 이름']) + '"></div>' +
       '<div><label class="f">학교</label><input class="in" data-f="school" value="' + esc(r['학교']) + '"></div>' +
       '<div><label class="f">학년</label><select class="in" data-f="grade">' + opts(D.grades, r['학년']) + '</select></div>' +
       '<div><label class="f">구분</label><select class="in" data-f="kind">' + opts(['정원', '대기', '직접'], r['구분']) + '</select></div>' +
       '<div><label class="f">예약 상태</label><select class="in" data-f="status">' + opts(D.statuses, r['예약 상태']) + '</select></div>' +
-      '<button class="btn blue full" data-act="save">이름·상태 저장</button></div>' +
-      '<div class="msg" data-f="msg"></div></div>' +
-      '<button class="btn del" data-act="delete">이 신청 삭제</button></div>';
+      '<button class="btn blue full" data-act="save">이름·상태 저장</button></div></div>' +
+      '<button class="btn del" data-act="delete">이 신청 삭제</button></div></details></div>';
     return h;
   }
 
@@ -543,28 +566,6 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     }).catch(function (err) { b.disabled = false; b.textContent = '추가하기'; $('a-msg').textContent = '오류: ' + (err.message || err); $('a-msg').className = 'msg show bad'; });
   };
 
-  /* ── 출력 ── */
-  $('printBtn').onclick = function () {
-    var rows = filtered(), title, list;
-    if (TAB === 'cal') {
-      list = rows.filter(function (r) { return booked(r) && r['확정 날짜'].slice(0, 7) === CALM; })
-        .sort(function (a, b) { return (a['확정 날짜'] + a['확정 시간']) < (b['확정 날짜'] + b['확정 시간']) ? -1 : 1; });
-      title = CALM.slice(0, 4) + '년 ' + (+CALM.slice(5, 7)) + '월 확정 상담';
-    } else {
-      list = tabRows(TAB, rows).sort(byName);
-      title = { all: '신청 명단', done: '상담 완료 명단', 'new': '미확인 명단' }[TAB];
-    }
-    var now = new Date();
-    $('print').innerHTML = '<h2>' + esc(D.branch) + ' · ' + esc(title) + ' (' + list.length + '명)</h2><p>출력 ' + now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate() + '</p>' +
-      '<table><thead><tr><th style="width:4%">No</th><th style="width:9%">학생</th><th style="width:12%">학교·학년</th><th style="width:11%">연락처</th><th style="width:14%">상담 일시</th><th style="width:12%">관심 프로그램</th><th style="width:8%">상태</th><th style="width:13%">VLT</th><th>학습 고민 / 상담 내용</th></tr></thead><tbody>' +
-      list.map(function (r, i) {
-        var w = booked(r) ? when(r['확정 날짜'], r['확정 시간']) : (r['희망 날짜'] ? '(희망) ' + when(r['희망 날짜'], r['희망 시간']) : '');
-        var memo = [r['학습 고민'], r['상담 내용'] ? '상담 내용: ' + r['상담 내용'] : ''].filter(Boolean).join('\n');
-        return '<tr><td>' + (i + 1) + '</td><td>' + esc(r['학생 이름'] || '이름 미기재') + '</td><td>' + esc([r['학교'], sg(r['학년'])].filter(Boolean).join(' ')) + '</td><td>' + esc(r['연락처']) +
-          '</td><td>' + esc(w) + '</td><td>' + esc(r['관심 프로그램']) + '</td><td>' + esc(r['예약 상태']) + '</td><td class="pre">' + esc([r['VLT 검사'] && r['VLT 검사'] !== '미실시' ? r['VLT 검사'] + (r['VLT 검사 날짜'] ? ' ' + when(r['VLT 검사 날짜'], r['VLT 검사 시간']) : '') : '', r['결과 상담 날짜'] ? '결과 상담 ' + when(r['결과 상담 날짜'], r['결과 상담 시간']) : ''].filter(Boolean).join('\n')) + '</td><td class="pre">' + esc(memo) + '</td></tr>';
-      }).join('') + '</tbody></table>';
-    window.print();
-  };
 
   $('q').addEventListener('input', function () { render(); });
   $('reload').onclick = function () { $('main').style.display = 'none'; $('loading').style.display = ''; $('loading').textContent = '불러오는 중입니다…'; load(); };
