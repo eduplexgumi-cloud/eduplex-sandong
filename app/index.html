@@ -218,6 +218,10 @@ main textarea[data-auto],.memoc textarea,td.memo textarea,.info textarea{border-
 /* 데일리 체크 (폰 우선) */
 .dcw{max-width:620px;margin:0 auto}
 .dch{padding:4px 0 6px}
+.dcmiss{margin:4px 0 2px;font-size:12.5px;line-height:1.5}
+.dcmiss .mr{color:var(--red)}.dcmiss .mg{color:var(--green)}
+.dcmiss .miss{border:1px solid var(--red);color:var(--red);background:#fff;border-radius:99px;padding:2px 9px;margin:2px 4px 0 0;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.dcmiss .mw{margin-top:3px;color:var(--sub)}
 .dcsum{font-size:12.5px;color:var(--sub)}.dcsum b{color:var(--blue);font-size:15px}
 .dcchips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.dcchips::-webkit-scrollbar{display:none}
 .dcc{flex:0 0 auto;min-width:72px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:inherit}
@@ -730,7 +734,10 @@ function vDc(){const d=V.date,list=dcOrder(d);if(!list.length)return '<div class
  if(!V.sid||!stuById(V.sid))V.sid=list[0].id;const s=stuById(V.sid),L=logRec(d,s.id),rows=L.rows,p=k=>`logs.${d}.${s.id}.${k}`;
  if(V.dcr==null||V.dcr>=rows.length)V.dcr=rows.length?0:null;const i=V.dcr,r=i!=null?rows[i]:null,q=k=>`logs.${d}.${s.id}.rows.${i}.${k}`;
  const doneN=act().filter(x=>dcDone(d,x.id)).length,attN=act().filter(x=>attended(d,x.id)).length;
+ const dT=d===today()?'오늘':md(d),wkMon=monOf(d),wkDays=[];for(let x=wkMon;x<=d&&x<=today();x=addDays(x,1))wkDays.push(x);
+ const missT=list.filter(x=>attended(d,x.id)&&!dcDone(d,x.id)),missW=list.map(x=>({s:x,n:wkDays.filter(dd=>attended(dd,x.id)&&!dcDone(dd,x.id)).length})).filter(o=>o.n>0);
  let h=`<div class="dcw"><div class="dch"><div class="row"><input type="date" id="dPick" value="${d}"><button class="btn ghost sm" data-dmv="0">오늘</button><span class="sp"></span><span class="dcsum">입력 완료 <b>${doneN}</b> / ${act().length}명 · 등원 ${attN}</span></div>
+  <div class="dcmiss">${missT.length?`<b class="mr">${dT} 미입력 ${missT.length}명</b> `+missT.map(x=>`<button class="miss" data-dcs="${x.id}">${esc(x.name)}</button>`).join(''):`<b class="mg">${dT} 미입력 없음 ✓</b>`}${missW.length?`<div class="note mw">이번 주 빠진 기록 — ${missW.map(o=>esc(o.s.name)+' '+o.n+'일').join(' · ')}</div>`:''}</div>
   <div class="dcchips">${list.map(x=>{const st=dcState(x,d);return `<button class="dcc ${x.id===s.id?'on':''}" data-dcs="${x.id}"><b>${esc(x.name)}</b><span class="st ${st[0]}">${st[1]}</span></button>`;}).join('')}</div></div>
  <div class="card dccard"><div class="row"><h3 style="margin:0">${esc(s.name)} <span class="note">${esc(s.grade||'')}</span></h3><span class="sp"></span>
   <span class="note">등원 ${L.arrive?`<b>${esc(L.arrive)}</b>${L.arriveAuto?' (출결)':''}`:`<button class="btn ghost sm" data-act="now" data-k="arrive">지금 등원</button>`}</span></div>
