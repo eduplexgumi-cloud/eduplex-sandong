@@ -437,7 +437,7 @@ function reportHtml(C){const css=document.querySelector('head style').textConten
  </style></head><body>${C.sheet(C.R)}</body></html>`;}
 function linkMsg(s,C,url){return `[에듀플렉스 ${S.settings.center||''}]\n${s.name} 학생의 ${C.period} ${C.M?'월간':'주간'} 학습 리포트입니다.\n아래 링크를 누르면 리포트를 보실 수 있습니다.\n${url}`;}
 /* 리포트 보내기: nosend=true면 링크만 만들어 복사 (학원 카톡으로 직접 보낼 때) */
-function sendReport(s,nosend,testTo){const C=cur(s);S.rpt[s.id]=S.rpt[s.id]||{};const R=S.rpt[s.id][C.key]=S.rpt[s.id][C.key]||{};
+function sendReport(s,nosend,testTo){const C=cur(s);S.rpt[s.id]=S.rpt[s.id]||{};const R=S.rpt[s.id][C.key]=S.rpt[s.id][C.key]||{};if(C.M&&!nosend&&!testTo&&!goalLines(R).length){const ag=autoGoalsM(C.D);if(ag.length)R.goal=ag.join('\n');}
  const rid=uid(),txt=C.text(R);
  postSync('report',{rid,name:s.name,grade:s.grade,period:C.period,kind:C.M?'월간':'주간',text:txt,html:reportHtml(C),nosend:!!nosend,testTo:testTo||''});
  R.res=testTo?'🧪 내 번호로 테스트 보내는 중…':(nosend?'링크 만드는 중…':'보내는 중…');save();render();
@@ -580,7 +580,16 @@ const lvOf=n=>n===null?'-':n>=95?'S':n>=85?'A':n>=70?'B':n>=50?'C':'F';
 /* 학생 메뉴 안의 작은 탭: 학생 · 설정 / 성적 / 학생 메모 (2026-12-20 메뉴 정리) */
 const STU_TABS=[['stu','학생 · 설정'],['score','성적'],['memo','학생 메모']];
 function subTabs(){return `<div class="subt noprint">${STU_TABS.map(([k,l])=>`<button class="chip ${V.nav===k?'on':''}" data-nav="${k}">${l}</button>`).join('')}</div>`;}
-function render(){{const o=$('outBtn');if(o)o.style.display=APP?'':'none';}$('hctr').textContent=['에듀플렉스 '+(S.settings.center||''),S.settings.manager?'담당 '+S.settings.manager:''].filter(Boolean).join(' · ');
+/* 28일부터 이번 달 월간 리포트 초안 자동 작성: 의견·목표가 비어 있고 아직 안 보낸 학생만, 한 번만(draftAt) */
+const DRAFT_DAY=28;
+function autoMonthDrafts(){const t=today();if(+t.slice(8)<DRAFT_DAY)return;const ym=t.slice(0,7),key='m'+ym;let ch=false;
+ (S.students||[]).forEach(s=>{S.rpt=S.rpt||{};const RR=S.rpt[s.id]=S.rpt[s.id]||{},R=RR[key]=RR[key]||{};if(R.sent||R.draftAt)return;
+  const D=monthData(s,ym);if(!D.att&&!D.rows.length)return;
+  if(!String(R.op||'').trim())R.op=opDraft(R,D,true,true);
+  if(!goalLines(R).length){const ag=autoGoalsM(D);if(ag.length)R.goal=ag.join('\n');}
+  R.draftAt=t;ch=true;});
+ if(ch)save();}
+function render(){try{autoMonthDrafts();}catch(e){}{const o=$('outBtn');if(o)o.style.display=APP?'':'none';}$('hctr').textContent=['에듀플렉스 '+(S.settings.center||''),S.settings.manager?'담당 '+S.settings.manager:''].filter(Boolean).join(' · ');
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===V.nav||(b.dataset.nav==='stu'&&(V.nav==='score'||V.nav==='memo'))));
  {const hb=$('helpBtn');if(hb)hb.classList.toggle('on',V.nav==='help');}
  {const n=hwNewCount(),b=document.querySelector('#nav [data-nav=hw]');if(b)b.innerHTML='숙제함'+(n?` <span class="pill p-amber" title="학생이 냈는데 아직 확인 안 한 숙제">${n}</span>`:'');}
@@ -702,36 +711,36 @@ function fitPrint(){const r=document.querySelector('.rp');if(!r)return;const h=r
 
 /* ── D/C 문장 고르기: 과목별로 골라 누르면 D/C 칸에 붙음 (2026-12-20) ──
    good=S·A, mid=B, low=C·F 일 때 먼저 보이게. 학부모님이 읽는 문장이라 '~함.'으로 끝냄. */
-const DC_COM={good:['배운 내용을 자기 말로 순서대로 설명함.','핵심 개념을 정확한 용어로 설명함.','계획한 분량을 시간 안에 끝냄.','모르는 부분을 스스로 표시해 두고 질문함.'],
- mid:['설명은 했지만 중간에 교재를 다시 확인함.','큰 흐름은 이해했으나 세부 내용 설명이 약함.','계획한 분량의 절반 정도를 끝냄.'],
- low:['설명하다 막히는 부분이 있어 함께 다시 정리함.','개념이 헷갈려 예시를 들어 다시 짚어 줌.','집중이 흐트러져 계획한 분량을 다 하지 못함.'],
- next:['남은 분량 이어서 하기','오늘 내용 한 번 더 설명하기','틀린 문제 다시 풀기']};
+const DC_COM={good:['배운 내용을 자기 말로 순서대로 설명함.','핵심 개념을 정확한 용어로 설명함.','계획한 분량을 시간 안에 모두 끝냄.','모르는 부분을 스스로 표시해 두고 먼저 질문함.','지난 시간 내용과 연결해 설명함.','오답의 원인을 스스로 찾아 정리함.','집중 시간을 끝까지 유지하며 공부함.','셀프리더에 적은 계획을 스스로 점검하며 진행함.'],
+ mid:['설명은 했지만 중간에 교재를 다시 확인함.','큰 흐름은 이해했으나 세부 내용 설명이 약함.','계획한 분량의 절반 이상을 끝냄.','질문을 받으면 답하지만 스스로 설명을 이어 가는 힘이 부족함.','문제는 풀었지만 풀이 근거를 말로 정리하는 데 시간이 걸림.','처음에는 헷갈렸으나 다시 설명하며 바로잡음.'],
+ low:['설명하다 막히는 부분이 있어 함께 다시 정리함.','개념이 헷갈려 예시를 들어 다시 짚어 줌.','집중이 흐트러져 계획한 분량을 다 하지 못함.','숙제를 마치지 못해 오늘 시간에 먼저 보충함.','지난 내용이 잡혀 있지 않아 앞부분부터 다시 확인함.','질문을 망설여 매니저가 먼저 확인하며 진행함.'],
+ next:['남은 분량 이어서 하기','오늘 내용 한 번 더 설명하기','틀린 문제 다시 풀기','다음 시간 첫 10분 복습 점검','셀프리더에 내일 계획 구체적으로 적기','헷갈린 부분 질문 목록 만들기']};
 const DC_BANK={
- '수학':{good:['풀이 과정을 단계별로 직접 설명함.','난이도 상 문제의 풀이 방법을 스스로 설명함.','공식이 나오는 이유까지 설명함.','틀린 문제의 원인을 찾아 바르게 고침.'],
-  mid:['기본 문제는 설명하지만 응용 문제에서 막힘.','답은 맞지만 풀이 과정 설명을 건너뜀.','계산 실수가 몇 개 있어 바로 고침.'],
-  low:['개념 적용이 어려워 예제부터 다시 풀어 봄.','틀린 이유를 아직 설명하지 못함.','계산 실수가 잦아 검산 습관을 함께 연습함.'],
-  next:['오답 다시 풀기','비슷한 유형 문제 더 풀기','다음 단원 개념 예습']},
- '영어':{good:['단어 뜻과 예문을 함께 설명함.','본문 문장을 끊어 읽으며 구조와 해석을 설명함.','문법 규칙을 예문을 들어 설명함.'],
-  mid:['단어 뜻은 알지만 예문 설명이 약함.','해석은 되지만 문장 구조 설명이 부족함.','단어 몇 개를 헷갈려 다시 확인함.'],
-  low:['외운 단어의 절반 정도만 설명함.','문법 규칙을 문장에 적용하는 것이 아직 어려움.','본문 해석이 막혀 문장마다 함께 끊어 읽음.'],
-  next:['헷갈린 단어 다시 외우기','본문 다시 해석하기','문법 문제 복습']},
- '국어':{good:['지문의 중심 내용과 구조를 정리해 설명함.','작품의 주제와 화자의 정서를 근거를 들어 설명함.','어휘 뜻을 예문과 함께 설명함.','문제의 답 근거를 지문에서 정확히 찾음.'],
-  mid:['핵심 문장은 찾았지만 문단 사이 관계 설명이 약함.','작품 내용은 알지만 표현 방법 설명이 부족함.','시간이 부족해 지문 하나를 남김.'],
-  low:['지문을 끝까지 읽는 데 시간이 많이 걸림.','근거 없이 답을 골라 지문에서 근거 찾기를 함께 연습함.','어휘 뜻을 몰라 문장 이해가 막힘.'],
-  next:['남은 지문 풀기','어휘 복습','작품 다시 읽고 주제 정리']},
- '과학':{good:['원리를 그림으로 그리며 설명함.','실험 과정과 결과를 순서대로 설명함.','공식에 값을 넣어 계산 문제를 정확히 풂.'],
-  mid:['개념은 설명하지만 자료 해석 문제에서 막힘.','비슷한 용어를 헷갈려 다시 확인함.','원리는 알지만 이유 설명이 짧음.'],
-  low:['원리 설명이 어려워 교과서 그림으로 다시 정리함.','틀린 문제의 이유를 아직 설명하지 못함.','계산 과정에서 단위를 자주 빠뜨림.'],
-  next:['오답 다시 풀기','개념을 그림으로 정리하기','자료 해석 문제 복습']},
- '사회':{good:['개념의 뜻과 실제 사례를 연결해 설명함.','지도·그래프 자료를 읽고 내용을 설명함.','비슷한 개념의 차이를 정확히 구분함.'],
-  mid:['용어 뜻은 알지만 사례 연결이 약함.','자료 해석에서 한두 개를 헷갈림.'],
-  low:['비슷한 개념을 구분하기 어려워 표로 함께 정리함.','용어 뜻이 헷갈려 교과서를 다시 읽음.'],
-  next:['개념 비교표 정리','자료 문제 복습','단원 핵심 용어 외우기']},
- '역사':{good:['사건의 원인과 결과를 이어서 설명함.','시대 흐름을 연표로 정리해 설명함.','인물과 사건을 정확히 연결해 설명함.'],
-  mid:['사건 내용은 알지만 순서가 일부 헷갈림.','인물과 사건을 연결하는 설명이 약함.'],
-  low:['시대 구분이 헷갈려 연표를 함께 다시 정리함.','사건의 원인 설명이 아직 어려움.'],
-  next:['연표 다시 정리','사건 순서 복습','인물·사건 연결 정리']},
- '검사':{good:['정해진 시간 안에 끝까지 집중해 마침.'],mid:['검사는 마쳤으나 시간이 조금 부족함.'],low:['검사 중 집중이 흐트러져 다시 안내함.'],next:['결과 보고 상담하기']}};
+ '수학':{good:['풀이 과정을 단계별로 직접 설명함.','난이도 상 문제의 풀이 방법을 스스로 설명함.','공식이 나오는 이유까지 설명함.','틀린 문제의 원인을 찾아 바르게 고침.','개념 정의를 정확히 말하고 예제에 바로 적용함.','같은 문제를 다른 방법으로도 풀어 비교함.','그래프·도형 문제를 그림을 그려 설명함.','시간 안에 정확하게 풀고 검산까지 마침.','서술형 풀이를 조건부터 차례대로 써서 설명함.'],
+  mid:['기본 문제는 설명하지만 응용 문제에서 막힘.','답은 맞지만 풀이 과정 설명을 건너뜀.','계산 실수가 몇 개 있어 바로 고침.','개념은 알지만 문제에 어떤 개념을 쓸지 고르는 데 시간이 걸림.','문제의 조건을 한두 개 놓쳐 다시 읽고 고침.','서술형에서 식은 세웠으나 설명 문장이 짧음.'],
+  low:['개념 적용이 어려워 예제부터 다시 풀어 봄.','틀린 이유를 아직 설명하지 못함.','계산 실수가 잦아 검산 습관을 함께 연습함.','공식을 외웠지만 언제 쓰는지 헷갈려 함께 정리함.','부호·분수 계산에서 반복 실수가 있어 기초 계산을 다시 연습함.','문제를 끝까지 읽지 않아 조건 표시하며 읽기를 연습함.'],
+  next:['오답 다시 풀기','비슷한 유형 문제 더 풀기','다음 단원 개념 예습','오답노트에 틀린 이유 적기','개념 정의 소리 내어 설명하기','계산 검산 습관 연습','서술형 풀이 과정 써 보기']},
+ '영어':{good:['단어 뜻과 예문을 함께 설명함.','본문 문장을 끊어 읽으며 구조와 해석을 설명함.','문법 규칙을 예문을 들어 설명함.','외운 단어를 빠짐없이 정확히 말함.','긴 문장의 주어·동사를 찾아 정확히 해석함.','문법 문제의 답 근거를 규칙으로 설명함.','본문 핵심 문장을 외워 정확히 말함.','듣기 문제에서 핵심어를 잡아 답을 설명함.'],
+  mid:['단어 뜻은 알지만 예문 설명이 약함.','해석은 되지만 문장 구조 설명이 부족함.','단어 몇 개를 헷갈려 다시 확인함.','문법 규칙은 알지만 예외 문장에서 헷갈림.','긴 문장에서 수식 관계를 일부 놓침.','철자를 몇 개 틀려 다시 써 보며 고침.'],
+  low:['외운 단어의 절반 정도만 설명함.','문법 규칙을 문장에 적용하는 것이 아직 어려움.','본문 해석이 막혀 문장마다 함께 끊어 읽음.','품사 구분이 헷갈려 기본 문장부터 다시 정리함.','단어 암기량이 부족해 오늘 다시 외우고 확인함.','시제·수 일치에서 실수가 반복되어 함께 정리함.'],
+  next:['헷갈린 단어 다시 외우기','본문 다시 해석하기','문법 문제 복습','본문 끊어 읽기 연습','틀린 단어 3번 써 보기','다음 SC 때 누적 단어 테스트','문법 규칙 예문 만들기']},
+ '국어':{good:['지문의 중심 내용과 구조를 정리해 설명함.','작품의 주제와 화자의 정서를 근거를 들어 설명함.','어휘 뜻을 예문과 함께 설명함.','문제의 답 근거를 지문에서 정확히 찾음.','문단마다 핵심 문장을 찾아 요약함.','문법 개념을 예시를 들어 정확히 설명함.','작품의 표현 방법과 효과를 설명함.','선지마다 맞고 틀린 이유를 지문과 연결해 설명함.'],
+  mid:['핵심 문장은 찾았지만 문단 사이 관계 설명이 약함.','작품 내용은 알지만 표현 방법 설명이 부족함.','시간이 부족해 지문 하나를 남김.','선지 판단은 했으나 근거 위치를 찾는 데 시간이 걸림.','문법 용어는 알지만 예시 적용에서 한두 개 헷갈림.','요약은 했으나 중요하지 않은 내용이 섞임.'],
+  low:['지문을 끝까지 읽는 데 시간이 많이 걸림.','근거 없이 답을 골라 지문에서 근거 찾기를 함께 연습함.','어휘 뜻을 몰라 문장 이해가 막힘.','시의 화자와 상황 파악이 어려워 함께 정리함.','문법 개념이 헷갈려 표로 다시 정리함.','긴 문장을 끊어 읽는 연습을 함께 함.'],
+  next:['남은 지문 풀기','어휘 복습','작품 다시 읽고 주제 정리','문단별 핵심 문장 표시하기','틀린 선지 근거 찾기','문법 개념 표 정리','작품 표현 방법 정리']},
+ '과학':{good:['원리를 그림으로 그리며 설명함.','실험 과정과 결과를 순서대로 설명함.','공식에 값을 넣어 계산 문제를 정확히 풂.','그래프·표 자료를 읽고 변화의 이유를 설명함.','비슷한 개념의 차이를 예를 들어 구분함.','실생활 현상과 개념을 연결해 설명함.','단위까지 빠짐없이 써서 계산함.'],
+  mid:['개념은 설명하지만 자료 해석 문제에서 막힘.','비슷한 용어를 헷갈려 다시 확인함.','원리는 알지만 이유 설명이 짧음.','계산은 맞지만 과정 설명을 건너뜀.','실험 변인(조작·통제 변인)을 한두 개 헷갈림.'],
+  low:['원리 설명이 어려워 교과서 그림으로 다시 정리함.','틀린 문제의 이유를 아직 설명하지 못함.','계산 과정에서 단위를 자주 빠뜨림.','용어 뜻이 헷갈려 핵심 용어부터 다시 정리함.','그래프 읽기가 어려워 축과 단위부터 함께 확인함.'],
+  next:['오답 다시 풀기','개념을 그림으로 정리하기','자료 해석 문제 복습','핵심 용어 뜻 외우기','실험 과정 순서대로 정리','단위 붙여 계산 연습']},
+ '사회':{good:['개념의 뜻과 실제 사례를 연결해 설명함.','지도·그래프 자료를 읽고 내용을 설명함.','비슷한 개념의 차이를 정확히 구분함.','단원 내용을 흐름에 맞게 요약해 설명함.','시사 사례를 들어 개념을 설명함.','서술형 답안을 핵심어를 넣어 정확히 씀.'],
+  mid:['용어 뜻은 알지만 사례 연결이 약함.','자료 해석에서 한두 개를 헷갈림.','큰 흐름은 알지만 세부 내용을 일부 놓침.','서술형에서 핵심어가 빠져 다시 보완함.'],
+  low:['비슷한 개념을 구분하기 어려워 표로 함께 정리함.','용어 뜻이 헷갈려 교과서를 다시 읽음.','자료(지도·그래프) 읽기가 어려워 함께 해석함.','단원 흐름이 잡혀 있지 않아 목차부터 다시 정리함.'],
+  next:['개념 비교표 정리','자료 문제 복습','단원 핵심 용어 외우기','단원 흐름 한 장 요약','서술형 핵심어 넣어 쓰기']},
+ '역사':{good:['사건의 원인과 결과를 이어서 설명함.','시대 흐름을 연표로 정리해 설명함.','인물과 사건을 정확히 연결해 설명함.','사료를 읽고 어느 시대 이야기인지 근거를 들어 설명함.','같은 시기의 다른 나라 상황과 비교해 설명함.','단원 전체를 시대 순서대로 막힘없이 설명함.'],
+  mid:['사건 내용은 알지만 순서가 일부 헷갈림.','인물과 사건을 연결하는 설명이 약함.','원인은 알지만 결과와 영향 설명이 짧음.','사료 해석에서 핵심어를 한두 개 놓침.'],
+  low:['시대 구분이 헷갈려 연표를 함께 다시 정리함.','사건의 원인 설명이 아직 어려움.','인물·사건 이름을 헷갈려 카드로 함께 정리함.','사료 문제가 어려워 핵심어 찾기를 함께 연습함.'],
+  next:['연표 다시 정리','사건 순서 복습','인물·사건 연결 정리','사료 문제 다시 풀기','원인·결과 표 만들기']},
+ '검사':{good:['정해진 시간 안에 끝까지 집중해 마침.','문항을 꼼꼼히 읽고 성실하게 응답함.'],mid:['검사는 마쳤으나 시간이 조금 부족함.','중간에 질문이 있었으나 안내 후 끝까지 마침.'],low:['검사 중 집중이 흐트러져 다시 안내함.','시간 안에 다 마치지 못해 남은 부분을 이어서 하기로 함.'],next:['결과 보고 상담하기','결과지 학부모님께 안내','결과 바탕으로 학습 계획 세우기']}};
 const DC_G=[['good','잘함 (S·A)'],['mid','보통 (B)'],['low','보완 (C·F)']];
 function dcList(subj,g){const b=DC_BANK[subj==='한국사'?'역사':subj]||{};return [...(b[g]||[]),...DC_COM[g].filter(x=>!(b[g]||[]).includes(x))];}
 function dcPanel(r,i){const hg={S:'good',A:'good',B:'mid',C:'low',F:'low'}[r.lv]||'';
@@ -883,20 +892,20 @@ function vRpt(){const M=V.rsub==='month';if(M)V.ym=V.ym||prevYmIfEarly();const m
   ${R.url?`<div class="row note" style="margin-top:4px">학부모용 리포트 링크: <a href="${esc(R.url)}" target="_blank">열어 보기</a><button class="btn ghost sm" data-act="rcopy">링크 다시 복사</button><span>(의견을 고쳤으면 링크를 다시 만들어 주세요)</span></div>`:''}
   ${!D.att&&!D.rows.length?`<div class="warn">이 ${M?'달':'주'}에는 학습일지 기록이 없습니다. 학습일지에 D/C를 적으면 리포트가 채워집니다.</div>`:''}
   ${!M&&D.days.some(x=>x.a[2]==='no')?'<div class="warn">‘✘ 결석’으로 나오는 날이 있습니다. 실제로 왔는데 태블릿 출결이나 학습일지가 빠진 날이면 먼저 적어 주세요.</div>':''}
-  <div style="margin-top:8px"><label class="note"><b>선생님 의견</b> <span>${M?'성장한 점 · 보완할 점 · 가정에서':'잘한 점 · 보완할 점 · 다음 주 계획 · 가정에서'} — 회색 글은 초안(누르면 채워짐)</span></label>
+  ${M&&R.draftAt&&!R.sent?`<div class="info">${+R.draftAt.slice(5,7)}월 ${+R.draftAt.slice(8)}일에 이번 달 학습일지·D/C 기록으로 의견과 목표 초안을 넣어 두었습니다. 빈 줄을 채우고 고친 뒤 보내 주세요.</div>`:''}<div style="margin-top:8px"><label class="note"><b>선생님 의견</b> <span>${M?'성장한 점 · 보완할 점 · 가정에서':'잘한 점 · 보완할 점 · 다음 주 계획 · 가정에서'} — 회색 글은 초안(누르면 채워짐)</span></label>
    ${T(q('op'),opDraft(R,D,M,true),M?120:150).replace('<textarea','<textarea data-auto="1"')}</div>
   ${M?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
-   <div><label class="note"><b>다음 달 목표</b> <span>(한 줄에 하나씩 2~3개 · 다음 달 리포트에서 달성 여부를 확인합니다)</span></label>${T(q('goal'),'예) 기말고사 수학 80점 이상\n예) 오답노트 주 3회\n예) 등원 시간 100% 지키기',80)}</div>
+   <div><label class="note"><b>다음 달 목표</b> <span>(회색 글은 기록으로 만든 초안 · 누르면 채워짐 · 다음 달 리포트에서 달성 여부 확인)</span></label>${T(q('goal'),autoGoalsM(D).join('\n')||'예) 등원 시간 100% 지키기',80).replace('<textarea','<textarea data-auto="1"')}</div>
    <div><label class="note"><b>지난달 목표 확인</b> <span>(${+prevYm(V.ym).slice(5)}월 리포트에 적은 목표)</span></label>${(()=>{const G=prevGoals(s,V.ym);return G.length?`<table class="ln">${G.map((g,i)=>`<tr><td>${esc(g)}</td><td style="width:110px">${SEL(q('gchk.'+i),GCHK)}</td></tr>`).join('')}</table>`:'<p class="note">지난달 리포트에 적은 목표가 없습니다. 이번 달에 적은 목표부터 다음 달에 확인합니다.</p>';})()}</div></div>`:''}
   <div class="note" style="margin-top:4px">적는 즉시 저장됩니다. <span id="rpSaved" style="color:var(--green,#1E8E5A);font-weight:700"></span></div></div>
   <div id="rpWrap">${C.sheet(R)}</div>`;
  return h;}
 /* 선생님 의견: 예전 4칸(잘한 점·보완할 점·다음 주 계획·가정에서)을 한 칸(op)으로 합침 (2026-12-18, 최아람 매니저 요청) */
 /* 입력 칸 초안은 네 머리말을 모두 보여 주고(빈 칸 포함), 리포트에 그대로 나갈 때는 내용 있는 줄만 남김 */
-function opDraft(R,D,M,forFill){const L=[[M?'성장한 점':'잘한 점',M?autoGoodM(D):autoGood(D)],['보완할 점',autoBad(D)],...(M?[]:[['다음 주 계획','']]),['가정에서',M?HOME_DEF_M:HOME_DEF]];
+function opDraft(R,D,M,forFill){const L=[[M?'성장한 점':'잘한 점',M?autoGoodM(D):autoGood(D)],['보완할 점',M?autoBadM(D):autoBad(D)],...(M?[]:[['다음 주 계획',autoPlanW(D)]]),['가정에서',M?HOME_DEF_M:HOME_DEF]];
  return L.filter(x=>forFill||x[1]).map(x=>x[0]+': '+(x[1]||'')).join('\n');}
 function opText(R,D,M){const op=String(R.op||'').trim();if(op)return op;
- if(R.good||R.bad||R.plan||R.comment||R.home){const L=[],g=R.good||(M?autoGoodM(D):autoGood(D)),b=R.bad||autoBad(D);
+ if(R.good||R.bad||R.plan||R.comment||R.home){const L=[],g=R.good||(M?autoGoodM(D):autoGood(D)),b=R.bad||(M?autoBadM(D):autoBad(D));
   if(g)L.push((M?'성장한 점: ':'잘한 점: ')+g);if(b)L.push('보완할 점: '+b);if(R.comment&&!M)L.push('종합 의견: '+R.comment);
   if(String(R.plan||'').trim())L.push('다음 주 계획: '+String(R.plan).trim());L.push('가정에서: '+(R.home||(M?HOME_DEF_M:HOME_DEF)));return L.join('\n');}
  return opDraft(R,D,M);}
@@ -918,7 +927,7 @@ const gTag=v=>v==='달성'?'<b style="color:var(--green)">✔ 달성</b>':v==='�
 const gTxt=v=>v==='달성'?'✔ 달성':v==='진행 중'?'△ 진행 중':v==='미달'?'✘ 미달':'확인 중';
 function ddTag(d){const k=Math.round((new Date(d)-new Date(today()))/864e5);return k>0?'D-'+k:k===0?'D-day':'';}
 function rptSheetM(s,D,R){const mo=+D.ym.slice(5),P=D.P,pmo=+prevYm(D.ym).slice(5),nmo=+nextYm(D.ym).slice(5);
- const G=prevGoals(s,D.ym),gc=R.gchk||{},goals=goalLines(R),sum=mSummary(R,D),ch=D.champ,pch=P.champ;
+ const G=prevGoals(s,D.ym),gc=R.gchk||{},goals=goalLines(R).length?goalLines(R):autoGoalsM(D),sum=mSummary(R,D),ch=D.champ,pch=P.champ;
  const sub=Object.entries(D.subj).slice(0,7);
  const col=a=>a<70?'var(--red)':a<85?'#D9951A':'var(--blue)';
  const habit=[['계획을 스스로 지킨 비율',pv(P,P.planRate),D.planRate],['배운 내용을 스스로 설명(S·A)',pv(P,P.saPct),D.saPct],['정리·암기·문제풀이 단계',pv(P,pch.amp),ch.amp]];
@@ -978,6 +987,20 @@ function subjRank(D){return Object.entries(D.subj).map(([k,g])=>[k,avg(g.sc),g])
 function autoGood(D){const r=subjRank(D);return r.length?`${r[0][0]} 이해도 ${lvOf(r[0][1])}(${Math.round(r[0][1])}%), 이번 주 가장 안정적인 과목`:'';}
 function autoBad(D){const r=subjRank(D);if(r.length>=2&&r.at(-1)[1]<80){const g=r.at(-1)[2];return `${r.at(-1)[0]} 이해도 ${lvOf(r.at(-1)[1])}(${Math.round(r.at(-1)[1])}%)`+(g.next.length?`, 보완 계획: ${g.next.at(-1)}`:', 다음 주 보완 지도 예정');}
  return D.hwLate?`밀린 숙제 ${D.hwLate}건, 다음 주 초 우선 완료 지도`:'';}
+/* 보완할 점(월간): 이해도 가장 낮은 과목 + 그 과목 D/C '다음 할 일', 없으면 숙제·계획 */
+function autoBadM(D){const r=subjRank(D);if(r.length>=2&&r.at(-1)[1]<85){const g=r.at(-1)[2];return `${r.at(-1)[0]} 이해도 ${lvOf(r.at(-1)[1])}(${Math.round(r.at(-1)[1])}%)`+(g.next.length?`, 다음 달 보완: ${g.next.at(-1)}`:', 다음 달 집중 보완 예정');}
+ if(D.hwLateList&&D.hwLateList.length)return `밀린 숙제 ${D.hwLateList.length}건, 다음 달 초 우선 마무리`;
+ if(D.planRate!==null&&D.planRate<0.9)return `계획 달성 ${Math.round(D.planRate*100)}%, 계획을 끝까지 지키는 습관 다지기`;return '';}
+/* 다음 주 계획(주간): 과목마다 D/C에 적은 가장 최근 '다음 할 일' */
+function autoPlanW(D){return Object.entries(D.subj).filter(([k,g])=>g.next.length).slice(0,3).map(([k,g])=>`${k} ${g.next.at(-1)}`).join(', ');}
+/* 다음 달 목표 초안(월간): 기록에서 2~3개 */
+function autoGoalsM(D){const G=[],r=subjRank(D);
+ if(r.length){const w=r.at(-1),a=Math.round(w[1]);if(a<95)G.push(`${w[0]} 이해도 ${a<85?85:95}% 이상 (이번 달 ${a}%)`);}
+ if(D.hwDue&&D.hwDue.length&&D.hwPct!==null&&D.hwPct<0.9)G.push(`숙제 완료 90% 이상 (이번 달 ${Math.round(D.hwPct*100)}%)`);
+ if(D.planRate!==null&&D.planRate<0.95)G.push(`계획 달성 95% 이상 (이번 달 ${Math.round(D.planRate*100)}%)`);
+ const ex=(D.next||[]).find(x=>/시험|고사|평가/.test(x[1]||''));if(ex)G.push(`${mdw(ex[0])} ${ex[1]} 대비 계획 끝까지 지키기`);
+ if(G.length<2)G.push('등원 시간 100% 지키기');if(G.length<3&&D.saPct!==null&&D.saPct<0.9)G.push('배운 내용 스스로 설명(S·A) 90% 이상');
+ return G.slice(0,3);}
 function mgLines(D){const L=[];
  L.push(`✔ 등원 ${D.att}일, D/C(배운 내용 직접 설명하기) 점검 ${D.dcN}회`+(D.planRate!==null?`, 계획 달성률 ${Math.round(D.planRate*100)}%`:''));
  if(D.sa||D.cf.length)L.push(`✔ 이해도 S·A ${D.sa}회`+(D.cf.length?`, 보완 지도 대상 ${D.cf.length}건 (${D.cfSubj.join(', ')})`:''));
