@@ -71,12 +71,6 @@ tr.done td{color:#8a96a3}tr.done td input{color:#8a96a3}
 .rp-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .rp-kpi div{background:var(--blue2);border-top:3px solid var(--blue);text-align:center;padding:6px 4px;font-size:11px;color:var(--sub)}
 .rp-kpi .k{font-weight:700;font-size:11.5px}.rp-kpi b{display:block;font-size:22px;color:var(--blue);line-height:1.3}.rp-kpi b.bad{color:var(--red)}
-.rp-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
-.rp-ch{border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center}
-.rp-ct{font-weight:700;color:var(--blue);font-size:12.5px;margin-bottom:2px}
-.rp-ch svg{display:block;margin:0 auto}
-.rp-lg{font-size:11px;color:#46505E;margin-top:2px}.rp-lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 8px;vertical-align:middle}
-@media (max-width:560px){.rp-cards{grid-template-columns:1fr}}
 .rp-sum{background:#FFF8DB;border:2px solid var(--yel);border-radius:8px;padding:9px 14px;margin:10px 0 2px;font-size:15px;font-weight:700;color:#1d2733;line-height:1.5}.rp-sum span{display:block;font-size:11px;color:var(--sub);font-weight:700;margin-bottom:2px}
 .rp-mg{background:var(--blue2);border-left:4px solid var(--yel);padding:7px 12px;margin-top:6px;line-height:1.7}
 .rp table th{font-size:11px;padding:4px}.rp table td{font-size:11.5px;padding:4px 5px;border-bottom:1px solid var(--line)}
@@ -218,10 +212,6 @@ main textarea[data-auto],.memoc textarea,td.memo textarea,.info textarea{border-
 /* 데일리 체크 (폰 우선) */
 .dcw{max-width:620px;margin:0 auto}
 .dch{padding:4px 0 6px}
-.dcmiss{margin:4px 0 2px;font-size:12.5px;line-height:1.5}
-.dcmiss .mr{color:var(--red)}.dcmiss .mg{color:var(--green)}
-.dcmiss .miss{border:1px solid var(--red);color:var(--red);background:#fff;border-radius:99px;padding:2px 9px;margin:2px 4px 0 0;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.dcmiss .mw{margin-top:3px;color:var(--sub)}
 .dcsum{font-size:12.5px;color:var(--sub)}.dcsum b{color:var(--blue);font-size:15px}
 .dcchips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.dcchips::-webkit-scrollbar{display:none}
 .dcc{flex:0 0 auto;min-width:72px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:inherit}
@@ -275,6 +265,51 @@ th{font-size:12.5px}
 .rp .ln td{font-size:13px;line-height:1.65}
 .rp-f{font-size:12px;color:#5A6472}
 .rp .note{font-size:12.5px;color:#46505E}
+.rp .exl{margin:2px 0}.rp .exk{display:inline-block;min-width:76px;color:var(--ink,#1A2230)}.rp .exi{white-space:nowrap}
+@media (max-width:820px){
+ .rp table.hb,.rp table.sbj{display:block!important;overflow:visible!important}
+ .rp table.hb tbody,.rp table.sbj tbody{display:block}
+ .rp table.hb tr:first-child,.rp table.sbj tr:first-child{display:none}
+ .rp table.hb tr,.rp table.sbj tr{display:grid;gap:4px 10px;padding:10px 2px;border-bottom:1px solid #E3E7EC;align-items:center}
+ .rp table.hb td,.rp table.sbj td{display:block;border:0!important;padding:0!important;width:auto!important;text-align:left!important;background:none!important}
+ .rp table.hb tr{grid-template-columns:auto auto 1fr}
+ .rp table.hb td:first-child{grid-column:1/-1}
+ .rp table.hb td:first-child .note{display:block;font-size:12px}
+ .rp table.hb td[data-m]::before,.rp table.sbj td[data-m]::before{content:attr(data-m) ' ';color:var(--sub,#46505E);font-size:12px;font-weight:600}
+ .rp table.sbj tr{grid-template-columns:52px 40px 1fr}
+ .rp table.sbj td:nth-child(4){grid-column:1/-1}
+ .rp table.sbj td:nth-child(5){grid-column:1/-1;font-size:13px!important}
+ .rp .exk{display:block;margin-top:4px}
+}
+/* 월간 리포트 카드형 (2026-12-20) */
+.rp.mc{padding:0!important;max-width:560px;margin:0 auto;border-radius:18px;overflow:hidden;font-size:14px;line-height:1.55;background:#fff}
+.mc-top{background:#1B4FA0;color:#fff;padding:20px 20px 30px;position:relative}
+.mc-top img{position:absolute;right:16px;top:16px;height:22px;background:#fff;border-radius:6px;padding:3px 6px}
+.mc-top .m{font-size:12.5px;opacity:.9}.mc-top .t{font-size:21px;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em}.mc-top .s{font-size:12.5px;opacity:.9}
+.mc-sum{margin:-18px 14px 0;position:relative;background:#fff;border-radius:14px;padding:13px 16px;box-shadow:0 4px 14px rgba(20,40,80,.13);font-size:15px;font-weight:700;line-height:1.5}
+.mc-sum small{display:block;font-size:11.5px;color:#566173;font-weight:600;margin-bottom:2px}
+.mc-gap{height:6px}
+.mc-kpi{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px}
+.mc-k{background:#F4F7FB;border-radius:12px;padding:11px 12px}.mc-k .l{display:block;font-size:12px;color:#46505E;font-weight:600}
+.mc-k b{display:block;font-size:23px;color:#1B4FA0;margin:1px 0}.mc-k b.bad{color:var(--red)}.mc-k .d{font-size:12px}
+.mc-h{font-size:14.5px;font-weight:800;padding:8px 16px 7px;color:#1A2230}
+.mc-box{margin:0 14px 8px;border:1px solid #E3E7EC;border-radius:12px;padding:10px 13px}
+.mc-gr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #F0F2F5}.mc-gr:last-child{border:0}
+.mc-sj{margin:0 14px 8px;border:1px solid #E3E7EC;border-radius:12px;padding:10px 13px}
+.mc-sj .r{display:flex;justify-content:space-between;align-items:center}.mc-sj .n{font-weight:800;font-size:15px}.mc-sj .n small{font-weight:500;color:#566173;font-size:12px}.mc-sj .g{font-weight:800}
+.mc-bar{height:7px;background:#EEF1F5;border-radius:6px;margin:7px 0 5px;overflow:hidden}.mc-bar i{display:block;height:100%;border-radius:6px}
+.mc-sj .p{font-size:12.5px;color:#3D4757}.mc-sj .cp{font-size:12px;color:#566173;margin-top:2px;text-align:left}
+.mc-hb{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid #F0F2F5}.mc-hb:last-of-type{border:0}
+.mc-hb .n{font-weight:700;font-size:13.5px}.mc-hb .v{text-align:right;font-size:13.5px}.mc-hb .pm{color:#566173;font-size:12.5px}.mc-hb .d{grid-column:1/-1;font-size:12px}
+.mc-ex{padding:5px 0;border-bottom:1px solid #F0F2F5}.mc-ex:last-child{border:0}.mc-ex>b{display:block;font-size:13px;color:#1B4FA0;margin-bottom:2px}
+.mc-ex>div{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13px}.mc-ex .dd{font-style:normal;background:#FFF1D6;color:#8A5A00;border-radius:6px;padding:0 5px;font-size:11.5px;font-weight:700}
+.mc-row{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:5px 0;font-size:13.5px;border-bottom:1px solid #F0F2F5}.mc-row:last-child{border:0}.mc-row>b{color:#1B4FA0}
+.mc-let{margin:0 14px 8px;background:#FFF9E6;border-radius:12px;padding:12px 15px;font-size:14px;line-height:1.75}
+.mc-goal{margin:0 14px 10px}.mc-goal div{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid #EEF1F5;font-size:14px}
+.mc-goal i{flex:none;width:22px;height:22px;border-radius:50%;background:#1B4FA0;color:#fff;font-style:normal;font-size:12px;display:grid;place-items:center;font-weight:700}
+.mc-foot{text-align:center;font-size:11.5px;color:#6B7585;padding:12px 0 14px;border-top:1px solid #EEF1F5;margin-top:6px}
+@media (max-width:820px){.rp.mc{padding:0!important;border-radius:0}}
+@media print{.rp.mc{max-width:none;width:100%!important;zoom:1;border-radius:0}.mc-top,.mc-k,.mc-let,.mc-goal i,.mc-bar i{print-color-adjust:exact;-webkit-print-color-adjust:exact}.mc-sj,.mc-box{break-inside:avoid}}
 </style>
 
 </head>
@@ -529,25 +564,6 @@ function monthData(s,ym){const from=ym+'-01',to=lastDay(ym),M=weekData(s,from,to
  const lvN=o=>o.rows.filter(r=>LVP[r.lv]).length;M.saPct=lvN(M)?M.sa/lvN(M):null;M.P.saPct=lvN(M.P)?M.P.sa/lvN(M.P):null;
  return M;}
 function champCount(rows){const o={C:0,H:0,A:0,M:0,P:0,n:0};rows.forEach(r=>{if(o[r.champ]!==undefined){o[r.champ]++;o.n++;}});o.amp=o.n?(o.A+o.M+o.P)/o.n:null;return o;}
-/* CHAMP 오각형 레이더 (이번 달 실선 + 지난달 점선) */
-function champRadar(ch,pch){const ax=[['이해C','C'],['사고H','H'],['정리A','A'],['암기M','M'],['문제해결P','P']];
- const cur=ax.map(a=>ch[a[1]]||0),prev=ax.map(a=>(pch&&pch[a[1]])||0),mx=Math.max(1,...cur,...prev);
- const cx=120,cy=94,R=56,pt=(i,r)=>{const g=-Math.PI/2+i*2*Math.PI/5;return[cx+r*Math.cos(g),cy+r*Math.sin(g)];};
- const poly=v=>v.map((x,i)=>pt(i,R*x/mx).map(n=>n.toFixed(1)).join(',')).join(' ');
- let grid='';[.25,.5,.75,1].forEach(f=>grid+=`<polygon points="${ax.map((_,i)=>pt(i,R*f).map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#E6ECF3"/>`);
- let axs='';ax.forEach((a,i)=>{const p=pt(i,R),l=pt(i,R+15);axs+=`<line x1="${cx}" y1="${cy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="#E6ECF3"/><text x="${l[0].toFixed(1)}" y="${l[1].toFixed(1)}" font-size="9.5" fill="#46505E" text-anchor="middle" dominant-baseline="middle">${a[0]}</text>`;});
- const pp=pch&&pch.n?`<polygon points="${poly(prev)}" fill="none" stroke="#B9C6D6" stroke-width="1.3" stroke-dasharray="3 3"/>`:'';
- return `<svg viewBox="0 0 240 180" style="width:100%;max-width:250px">${grid}${axs}${pp}<polygon points="${poly(cur)}" fill="rgba(10,92,172,.14)" stroke="#0A5CAC" stroke-width="1.6"/></svg>`;}
-/* 주차별 성장 추이 선그래프 (이해도 초록 · 계획 달성 파랑) */
-function weekTrend(weeks){const W=(weeks||[]).filter(w=>w.avg!==null||w.planRate!==null);if(W.length<2)return '';
- const Wd=330,Hh=152,Lf=28,Rf=10,Tf=12,Bf=28,iw=(Wd-Lf-Rf)/(W.length-1),ih=Hh-Tf-Bf;
- const x=i=>Lf+i*iw,y=v=>Tf+ih*(1-Math.max(0,Math.min(100,v))/100);
- const draw=(key,col,mul)=>{const ps=W.map((w,i)=>w[key]==null?null:[x(i),y(w[key]*mul)]);
-  const pl=ps.filter(Boolean).map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
-  return (pl?`<polyline points="${pl}" fill="none" stroke="${col}" stroke-width="2"/>`:'')+ps.filter(Boolean).map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="${col}"/>`).join('');};
- let g='';[0,50,100].forEach(v=>g+=`<line x1="${Lf}" y1="${y(v).toFixed(1)}" x2="${Wd-Rf}" y2="${y(v).toFixed(1)}" stroke="#EEF2F7"/><text x="${Lf-4}" y="${(y(v)+3).toFixed(1)}" font-size="9" fill="#9AA6B4" text-anchor="end">${v}</text>`);
- const xl=W.map((w,i)=>`<text x="${x(i).toFixed(1)}" y="${Hh-9}" font-size="9" fill="#46505E" text-anchor="middle">${md(w.mon)}</text>`).join('');
- return `<svg viewBox="0 0 ${Wd} ${Hh}" style="width:100%">${g}${draw('avg','#1E8E3E',1)}${draw('planRate','#0A5CAC',100)}${xl}</svg>`;}
 /* 지난달 대비 ▲▼ (pct=true면 %p) */
 function cmpTag(now,prev,pct,unit){if(now===null||now===undefined)return '<span class="note">이번 달 기록 없음</span>';if(prev===null||prev===undefined)return '<span class="note">지난달 기록 없음</span>';
  const d=pct?Math.round((now-prev)*100):Math.round(now-prev);if(!d)return '<span class="note">지난달과 같음</span>';
@@ -734,10 +750,7 @@ function vDc(){const d=V.date,list=dcOrder(d);if(!list.length)return '<div class
  if(!V.sid||!stuById(V.sid))V.sid=list[0].id;const s=stuById(V.sid),L=logRec(d,s.id),rows=L.rows,p=k=>`logs.${d}.${s.id}.${k}`;
  if(V.dcr==null||V.dcr>=rows.length)V.dcr=rows.length?0:null;const i=V.dcr,r=i!=null?rows[i]:null,q=k=>`logs.${d}.${s.id}.rows.${i}.${k}`;
  const doneN=act().filter(x=>dcDone(d,x.id)).length,attN=act().filter(x=>attended(d,x.id)).length;
- const dT=d===today()?'오늘':md(d),wkMon=monOf(d),wkDays=[];for(let x=wkMon;x<=d&&x<=today();x=addDays(x,1))wkDays.push(x);
- const missT=list.filter(x=>attended(d,x.id)&&!dcDone(d,x.id)),missW=list.map(x=>({s:x,n:wkDays.filter(dd=>attended(dd,x.id)&&!dcDone(dd,x.id)).length})).filter(o=>o.n>0);
  let h=`<div class="dcw"><div class="dch"><div class="row"><input type="date" id="dPick" value="${d}"><button class="btn ghost sm" data-dmv="0">오늘</button><span class="sp"></span><span class="dcsum">입력 완료 <b>${doneN}</b> / ${act().length}명 · 등원 ${attN}</span></div>
-  <div class="dcmiss">${missT.length?`<b class="mr">${dT} 미입력 ${missT.length}명</b> `+missT.map(x=>`<button class="miss" data-dcs="${x.id}">${esc(x.name)}</button>`).join(''):`<b class="mg">${dT} 미입력 없음 ✓</b>`}${missW.length?`<div class="note mw">이번 주 빠진 기록 — ${missW.map(o=>esc(o.s.name)+' '+o.n+'일').join(' · ')}</div>`:''}</div>
   <div class="dcchips">${list.map(x=>{const st=dcState(x,d);return `<button class="dcc ${x.id===s.id?'on':''}" data-dcs="${x.id}"><b>${esc(x.name)}</b><span class="st ${st[0]}">${st[1]}</span></button>`;}).join('')}</div></div>
  <div class="card dccard"><div class="row"><h3 style="margin:0">${esc(s.name)} <span class="note">${esc(s.grade||'')}</span></h3><span class="sp"></span>
   <span class="note">등원 ${L.arrive?`<b>${esc(L.arrive)}</b>${L.arriveAuto?' (출결)':''}`:`<button class="btn ghost sm" data-act="now" data-k="arrive">지금 등원</button>`}</span></div>
@@ -904,46 +917,44 @@ const pctS=v=>v===null||v===undefined?'-':Math.round(v*100)+'%';
 const gTag=v=>v==='달성'?'<b style="color:var(--green)">✔ 달성</b>':v==='진행 중'?'<b style="color:var(--orange)">△ 진행 중</b>':v==='미달'?'<b style="color:var(--red)">✘ 미달</b>':'<span class="note">확인 중</span>';
 const gTxt=v=>v==='달성'?'✔ 달성':v==='진행 중'?'△ 진행 중':v==='미달'?'✘ 미달':'확인 중';
 function ddTag(d){const k=Math.round((new Date(d)-new Date(today()))/864e5);return k>0?'D-'+k:k===0?'D-day':'';}
-function rptSheetM(s,D,R){const mo=+D.ym.slice(5),P=D.P,pmo=+prevYm(D.ym).slice(5);
+function rptSheetM(s,D,R){const mo=+D.ym.slice(5),P=D.P,pmo=+prevYm(D.ym).slice(5),nmo=+nextYm(D.ym).slice(5);
  const G=prevGoals(s,D.ym),gc=R.gchk||{},goals=goalLines(R),sum=mSummary(R,D),ch=D.champ,pch=P.champ;
- const sub=Object.entries(D.subj).slice(0,7),bar=(v,c)=>`<div class="bar"><i style="width:${Math.round(v)}%;background:${c}"></i></div>`;
- const col=a=>a<70?'var(--red)':a<90?'var(--orange)':'var(--blue)';
- let n=0;const H=t=>`<h4>${'①②③④⑤⑥⑦⑧⑨'[n++]} ${t}</h4>`;
- const habit=[['계획을 스스로 지킨 비율','셀프리더 계획 완료',pv(P,P.planRate),D.planRate],
-  ['배운 내용 설명 S·A 비율','D/C에서 스스로 설명',pv(P,P.saPct),D.saPct],
-  ['정리·암기·문제풀이 단계 비율','CHAMP의 A·M·P 단계',pv(P,pch.amp),ch.amp]];
- const wk=D.weeks.filter(W=>W.planRate!==null);
- return `<div class="rp">
- <div class="rp-h"><img src="https://lh3.googleusercontent.com/d/1_rqiTj5Ug8xkJv_1_aGo-bs17UuFkkqM" alt="에듀플렉스"><div class="t"><b>${mo}월 월간 학습 리포트</b>${esc(S.settings.center||'')}   |   ${D.mon.replace(/-/g,'.')} ~ ${md(D.sun)}</div></div>
- <div class="rp-who"><span><b>학생</b>${esc(s.name)}</span><span><b>학교</b>${esc(s.school||'-')}</span><span><b>학년</b>${esc(s.grade||'-')}</span><span><b>담당</b>${esc(s.teacher||S.settings.manager||'-')}</span></div>
- ${sum?`<div class="rp-sum"><span>이번 달 한 줄 총평</span>${esc(sum)}</div>`:''}
- ${G.length?H(pmo+'월에 약속한 목표 → 이번 달 결과')+`<table class="ln">${G.map((g,i)=>`<tr><td>${esc(g)}</td><td style="width:110px;text-align:center">${gTag(gc[i])}</td></tr>`).join('')}</table>`:''}
- ${H('이번 달 한눈에')}
- <div class="rp-kpi"><div><div class="k">등원</div><b>${D.plan?D.attP+'/'+D.plan+'일':D.att+'일'}</b>${cmpTag(D.att,pv(P,P.att),false,'일')}</div>
-  <div><div class="k">계획 달성</div><b>${pctS(D.planRate)}</b>${cmpTag(D.planRate,pv(P,P.planRate),true)}</div>
-  <div><div class="k">평균 이해도</div><b>${D.avg===null?'-':Math.round(D.avg)+'%'}</b>${cmpTag(D.avg,pv(P,P.avg),false,'%p')}</div>
-  <div><div class="k">숙제 완료</div><b class="${D.hwLate?'bad':''}">${pctS(D.hwPct)}</b>${D.hwDue.length?cmpTag(D.hwPct,pv(P,P.hwPct),true):'이번 달 마감 숙제 없음'}</div></div>
- <div class="rp-mg">${D.att||D.rows.length?mgLines(D).map(esc).join('<br>'):'✔ 이번 달 학습 기록이 없습니다.'}</div>
- ${H('자기주도 습관 성장')}
- <table><tr><th>습관</th><th style="width:78px">${pmo}월</th><th style="width:78px">${mo}월</th><th style="width:170px">변화</th></tr>
-  ${habit.map(([a,b,p,c])=>`<tr><td><b>${a}</b> <span class="note">${b}</span></td><td class="c">${pctS(p)}</td><td class="c"><b>${pctS(c)}</b></td><td>${cmpTag(c,p,true)}</td></tr>`).join('')}</table>
- <div class="rp-cards">${weekTrend(D.weeks)?`<div class="rp-ch"><div class="rp-ct">주차별 성장 추이</div>${weekTrend(D.weeks)}<div class="rp-lg"><i style="background:#1E8E3E"></i>이해도<i style="background:#0A5CAC"></i>계획 달성</div></div>`:''}${ch.n?`<div class="rp-ch"><div class="rp-ct">CHAMP 학습 단계</div>${champRadar(ch,pch)}<div class="rp-lg">이해C ${ch.C}·사고H ${ch.H}·정리A ${ch.A}·암기M ${ch.M}·문제해결P ${ch.P}회${pch.n?` <span style="color:#9AA6B4">· 점선=${pmo}월</span>`:''}</div></div>`:''}</div>
+ const sub=Object.entries(D.subj).slice(0,7);
+ const col=a=>a<70?'var(--red)':a<85?'#D9951A':'var(--blue)';
+ const habit=[['계획을 스스로 지킨 비율',pv(P,P.planRate),D.planRate],['배운 내용을 스스로 설명(S·A)',pv(P,P.saPct),D.saPct],['정리·암기·문제풀이 단계',pv(P,pch.amp),ch.amp]];
+ const K=(l,v,c,bad)=>`<div class="mc-k"><span class="l">${l}</span><b class="${bad?'bad':''}">${v}</b><span class="d">${c}</span></div>`;
+ const H=t=>`<div class="mc-h">${t}</div>`;
+ const exG=Object.entries(D.exams.reduce((o,x)=>{(o[x.kind||'시험']=o[x.kind||'시험']||[]).push(x);return o;},{}));
+ return `<div class="rp mc">
+ <div class="mc-top"><img src="https://lh3.googleusercontent.com/d/1_rqiTj5Ug8xkJv_1_aGo-bs17UuFkkqM" alt="에듀플렉스"><div class="m">에듀플렉스 ${esc(S.settings.center||'')}</div>
+  <div class="t">${esc(s.name)} · ${mo}월 학습 리포트</div>
+  <div class="s">${esc([s.school,s.grade].filter(Boolean).join(' '))} · 담당 ${esc(s.teacher||S.settings.manager||'-')} · ${md(D.mon)} ~ ${md(D.sun)}</div></div>
+ ${sum?`<div class="mc-sum"><small>이번 달 한 줄</small>${esc(sum)}</div>`:'<div class="mc-gap"></div>'}
+ <div class="mc-kpi">
+  ${K('등원',D.plan?D.attP+'/'+D.plan+'일':D.att+'일',cmpTag(D.att,pv(P,P.att),false,'일'))}
+  ${K('계획 달성',pctS(D.planRate),cmpTag(D.planRate,pv(P,P.planRate),true))}
+  ${K('평균 이해도',D.avg===null?'-':Math.round(D.avg)+'%',cmpTag(D.avg,pv(P,P.avg),false,'%p'))}
+  ${K('숙제 완료',pctS(D.hwPct),D.hwLateList.length?'<span style="color:var(--red);font-weight:700">▼ 밀린 숙제 '+D.hwLateList.length+'건</span>':D.hwDue.length?cmpTag(D.hwPct,pv(P,P.hwPct),true):'<span class="note">마감 숙제 없음</span>',D.hwLate)}
+ </div>
+ ${G.length?H(pmo+'월에 약속한 목표')+`<div class="mc-box">${G.map((g,i)=>`<div class="mc-gr"><span>${esc(g)}</span>${gTag(gc[i])}</div>`).join('')}</div>`:''}
  ${H('과목별 학습')}
- ${sub.length?`<table><tr><th style="width:62px">과목</th><th style="width:44px">횟수</th><th style="width:110px">이해도</th><th style="width:120px">지난달 대비</th><th>이번 달 진도 (처음 → 마지막)</th></tr>
-  ${sub.map(([k,g])=>{const a=avg(g.sc),pg=P.subj[k],pa=pg?avg(pg.sc):null,rg=[...new Set(g.range)];return `<tr><td class="c"><b style="color:var(--blue)">${esc(k)}</b></td><td class="c">${g.n}회</td>
-   <td>${a===null?'-':`<span class="${'lv'+lvOf(a)}">${lvOf(a)} ${Math.round(a)}%</span>${bar(a,col(a))}`}</td><td style="font-size:12px">${a===null?'':cmpTag(a,pa,false,'%p')}</td>
-   <td style="font-size:12px">${esc(rg.length>1?rg[0]+' → '+rg.at(-1):rg[0]||'')}</td></tr>`;}).join('')}</table>`:'<p class="note">이번 달 과목 기록이 없습니다.</p>'}
- ${D.exams.length||D.pas.length||D.next.length?H('시험 · 수행평가 · 다음 달 일정')+`<table class="ln">
-  ${D.exams.length?`<tr><td class="l">시험 결과</td><td>${D.exams.map(x=>`${esc(x.kind||'')} <b>${esc(x.subj)}</b> ${esc(x.score)}${x.max&&x.max!=='100'?'/'+esc(x.max):'점'}${x.ach?' 성취도 '+esc(x.ach):''}${x.grade?' ('+esc(x.grade)+'등급)':''}`).join(' · ')}</td></tr>`:''}
-  ${D.pas.length?`<tr><td class="l">수행평가</td><td>${D.pas.map(x=>`${esc(x.subj||'')} ${esc(x.name||'')} <span class="note">${mdw(x.date)}</span> ${x.score?'<b>'+esc(x.score)+(x.max?'/'+esc(x.max):'점')+'</b>':esc(x.st||'')}`).join(' · ')}</td></tr>`:''}
-  ${D.next.length?`<tr><td class="l">다음 달 일정</td><td>${D.next.map(x=>`<b>${mdw(x[0])}</b> ${esc(x[1])}${ddTag(x[0])?` <span class="pill p-amber">${ddTag(x[0])}</span>`:''}`).join('<br>')}</td></tr>`:''}</table>`:''}
+ ${sub.length?sub.map(([k,g])=>{const a=avg(g.sc),pg=P.subj[k],pa=pg?avg(pg.sc):null,rg=[...new Set(g.range)];return `<div class="mc-sj"><div class="r"><span class="n">${esc(k)} <small>${g.n}회</small></span><span class="g" style="color:${a===null?'var(--sub)':col(a)}">${a===null?'-':lvOf(a)+' · '+Math.round(a)+'%'}</span></div>
+  ${a===null?'':`<div class="mc-bar"><i style="width:${Math.round(a)}%;background:${col(a)}"></i></div>`}
+  <div class="p">${esc(rg.length>1?rg[0]+' → '+rg.at(-1):rg[0]||'')}</div>${a!==null&&pa!==null?`<div class="cp">${cmpTag(a,pa,false,'%p')}</div>`:''}</div>`;}).join(''):'<div class="mc-box note">이번 달 과목 기록이 없습니다.</div>'}
+ ${H('자기주도 습관')}
+ <div class="mc-box">${habit.map(([n,p,c])=>`<div class="mc-hb"><span class="n">${n}</span><span class="v"><span class="pm">${pmo}월 ${pctS(p)}</span> → <b>${pctS(c)}</b></span><span class="d">${cmpTag(c,p,true)}</span></div>`).join('')}
+  ${ch.n?`<div class="note" style="margin-top:6px">CHAMP 단계: 이해 ${ch.C} · 사고 ${ch.H} · 정리 ${ch.A} · 암기 ${ch.M} · 문제해결 ${ch.P}회</div>`:''}</div>
+ ${exG.length||D.pas.length||D.next.length?H('시험 · 다음 달 일정')+`<div class="mc-box">
+  ${exG.map(([k,xs])=>`<div class="mc-ex"><b>${esc(k)}</b><div>${xs.map(x=>`<span>${esc(x.subj)} <b>${esc(x.score)}${x.max&&x.max!=='100'?'/'+esc(x.max):'점'}</b>${x.ach?' '+esc(x.ach):''}${x.grade?' ('+esc(x.grade)+'등급)':''}</span>`).join('')}</div></div>`).join('')}
+  ${D.pas.length?`<div class="mc-ex"><b>수행평가</b><div>${D.pas.map(x=>`<span>${esc(x.subj||'')} ${esc(x.name||'')} ${x.score?'<b>'+esc(x.score)+(x.max?'/'+esc(x.max):'점')+'</b>':esc(x.st||'')}</span>`).join('')}</div></div>`:''}
+  ${D.next.length?`<div class="mc-ex"><b>다음 달 일정</b><div>${D.next.map(x=>`<span><b>${mdw(x[0])}</b> ${esc(x[1])}${ddTag(x[0])?` <i class="dd">${ddTag(x[0])}</i>`:''}</span>`).join('')}</div></div>`:''}</div>`:''}
  ${H('숙제 · 상담')}
- <table class="ln"><tr><td class="l">숙제</td><td>마감 ${D.hwDue.length}건 중 ${D.hwDone}건 완료${D.hwOk?`, 매니저 점검 ${D.hwOk}건`:''}${D.hwPh?`, 사진 제출 ${D.hwPh}장`:''}${D.hwLateList.length?` · <b style="color:var(--red)">밀린 숙제: ${D.hwLateList.slice(0,3).map(h=>esc((h.subj||'')+' '+(h.what||''))).join(', ')}${D.hwLateList.length>3?' 외 '+(D.hwLateList.length-3)+'건':''}</b>`:''}</td></tr>
-  <tr><td class="l">상담 ${D.counsels.length}회</td><td>${D.counsels.length?D.counsels.map(c=>`<b>${mdw(c.d)}</b> ${esc(c.type)}${c.topic?' · '+esc(c.topic):''}`).join('<br>'):'이번 달에는 상담 기록이 없습니다.'}</td></tr></table>
- ${H('선생님 의견 · 다음 달 목표')}
- <table class="ln"><tr><td class="l">선생님 의견</td><td>${planHtml(opText(R,D,true))}</td></tr>
-  ${goals.length?`<tr class="home"><td class="l home">${+nextYm(D.ym).slice(5)}월 목표</td><td class="home">${goals.map((g,i)=>`${i+1}. ${esc(g)}`).join('<br>')}</td></tr>`:''}</table>
- <div class="rp-f">에듀플렉스 ${esc(S.settings.center||'')}   ·   자기주도학습 월간 관리 리포트</div></div>`;}
+ <div class="mc-box"><div class="mc-row"><b>숙제</b><span>마감 ${D.hwDue.length}건 중 ${D.hwDone}건 완료${D.hwOk?`, 매니저 점검 ${D.hwOk}건`:''}${D.hwLateList.length?`<br><span style="color:var(--red)">밀린 숙제: ${D.hwLateList.slice(0,3).map(h=>esc((h.subj||'')+' '+(h.what||''))).join(', ')}${D.hwLateList.length>3?' 외 '+(D.hwLateList.length-3)+'건':''}</span>`:''}</span></div>
+  <div class="mc-row"><b>상담 ${D.counsels.length}회</b><span>${D.counsels.length?D.counsels.map(c=>`${mdw(c.d)} ${esc(c.type)}${c.topic?' · '+esc(c.topic):''}`).join('<br>'):'이번 달 상담 기록이 없습니다.'}</span></div></div>
+ ${H('선생님 한마디')}
+ <div class="mc-let">${planHtml(opText(R,D,true))}</div>
+ ${goals.length?H(nmo+'월 약속')+`<div class="mc-goal">${goals.map((g,i)=>`<div><i>${i+1}</i>${esc(g)}</div>`).join('')}</div>`:''}
+ <div class="mc-foot">에듀플렉스 ${esc(S.settings.center||'')} · 자기주도학습 월간 리포트</div></div>`;}
 function rptTextM(s,D,R){const mo=+D.ym.slice(5),P=D.P,pmo=+prevYm(D.ym).slice(5),L=[],G=prevGoals(s,D.ym),gc=R.gchk||{},goals=goalLines(R),sum=mSummary(R,D);
  L.push(`[에듀플렉스 ${S.settings.center||''}] ${s.name} 학생 ${mo}월 월간 학습 리포트`,'');
  if(sum)L.push('■ 한 줄 총평',' '+sum,'');
