@@ -228,7 +228,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 
 <script>
   var S = { data: null, date: '', time: '', grade: '' };
-  var CAL = ''; var SRC = (new URLSearchParams(location.search).get('src')||'');
+  var CAL = ''; var SRC = (new URLSearchParams(location.search).get('src')||'').replace(/^home$/i,'홈페이지');
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
