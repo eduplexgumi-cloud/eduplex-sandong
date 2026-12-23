@@ -45,6 +45,8 @@
   .chips { flex: none; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .when { margin-top: 4px; font-size: 17.5px; font-weight: 700; color: var(--brand); }
   .when.hope { color: #5C6B85; font-weight: 600; font-size: 16px; }
+  .src { display: inline-block; font-size: 13px; font-weight: 700; padding: 1px 9px; border-radius: 999px; margin-right: 6px; }
+  .srcsum { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 2px 2px; font-size: 14px; font-weight: 700; color: var(--muted); }
   .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
   .vlt { margin-top: 3px; font-size: 14.5px; font-weight: 700; color: #5B3FB0; }
   .btn.purple { background: #5B3FB0; border-color: #5B3FB0; color: #fff; }
@@ -188,6 +190,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       <div><label class="f">연락처</label><input class="in" id="a-phone" type="tel" inputmode="numeric" placeholder="010-0000-0000"></div>
       <div><label class="f">학교</label><input class="in" id="a-school"></div>
       <div><label class="f">학년</label><select class="in" id="a-grade"></select></div>
+      <div class="full"><label class="f">유입경로 (어떻게 알고 오셨나)</label><select class="in" id="a-src"></select></div>
       <div class="full"><label class="f">관심 프로그램</label><div id="a-progs"></div></div>
       <div><label class="f">상담 날짜</label><input class="in" id="a-date" type="date"></div>
       <div><label class="f">상담 시간</label><select class="in" id="a-time"></select></div>
@@ -299,7 +302,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
     $('calBox').innerHTML = '';
     var list = tabRows(TAB, rows).sort(TAB === 'book' ? byWhen : newest);
     var empty = { todo: '지금 할 일이 없어요.', book: '다가오는 예약이 없어요.', all: '신청이 없어요.' }[TAB];
-    $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">' + empty + '</div>';
+    $('list').innerHTML = (TAB === 'all' && list.length ? srcSum(list) : '') + (list.length ? list.map(card).join('') : '<div class="empty">' + empty + '</div>');
   }
 
   function card(r) {
@@ -312,9 +315,19 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       '<span class="chips">' + (r['등록 여부'] === '등록 완료' ? '<span class="chip" style="background:#1F8A4C;color:#fff">등록</span>' :
         '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(r['예약 상태']) + '</span>') + '</span></div>' + w +
       nextLine(r) +
-      '<div class="sub">' + esc(r['연락처']) + '</div></div>' +
+      '<div class="sub">' + srcTag(srcOf(r) === '모름' ? '유입경로 모름' : srcOf(r)) + esc(r['연락처']) + '</div></div>' +
       (OPEN[r.no] ? body(r) : '') + '</div>';
   }
+
+  /* 유입경로: 신청 주소 끝 ?src= 에 따라 자동으로 적힘 */
+  var SRC = { '네이버': ['#DDF3E4', '#1F6E4A'], '플레이스': ['#C9EBD6', '#14532D'], '블로그': ['#E6F4D7', '#4D7C0F'], '인스타': ['#FFE3F1', '#B0246B'], '당근': ['#FFE8D6', '#B45309'], '카카오': ['#FFF4CE', '#8A6A00'], '문자': ['#EDE7FB', '#5B3FB0'], '홈페이지': ['#DCEBFF', '#1B4FA0'] };
+  function srcOf(r) { return (r['유입경로'] && r['유입경로'] !== '직접' ? r['유입경로'] : '모름'); }
+  function srcTag(s, n) { var c = SRC[s] || ['#EDEDED', '#5C6B85']; return '<span class="src" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(s) + (n ? ' ' + n : '') + '</span>'; }
+  function srcSum(rows) {
+    var o = {}; rows.forEach(function (r) { var s = srcOf(r); o[s] = (o[s] || 0) + 1; });
+    return '<div class="srcsum">유입경로 ' + Object.keys(o).sort(function (a, b) { return (a === '모름') - (b === '모름') || o[b] - o[a]; }).map(function (s) { return srcTag(s, o[s]); }).join('') + '</div>';
+  }
+  function srcOpts(cur) { var l = (D.srcs || []).slice(); if (cur && l.indexOf(cur) < 0) l.push(cur); return opts(l, cur); }
 
   function nextLine(r) {
     if (!r['다음 연락일'] || !openReg(r)) return '';
@@ -400,6 +413,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       '<div><label class="f">학생 이름</label><input class="in" data-f="name" value="' + esc(r['학생 이름']) + '"></div>' +
       '<div><label class="f">학교</label><input class="in" data-f="school" value="' + esc(r['학교']) + '"></div>' +
       '<div><label class="f">학년</label><select class="in" data-f="grade">' + opts(D.grades, r['학년']) + '</select></div>' +
+      '<div><label class="f">유입경로</label><select class="in" data-f="src">' + srcOpts(r['유입경로']) + '</select></div>' +
       '<div><label class="f">구분</label><select class="in" data-f="kind">' + opts(['정원', '대기', '직접'], r['구분']) + '</select></div>' +
       '<div><label class="f">예약 상태</label><select class="in" data-f="status">' + opts(D.statuses, r['예약 상태']) + '</select></div>' +
       '<button class="btn blue full" data-act="save">이름·상태 저장</button></div></div>' +
@@ -457,7 +471,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       }).catch(function (err) { act.disabled = false; act.textContent = '상담 확정 (캘린더 등록)'; say(cardEl, '오류: ' + (err.message || err)); });
     }
     if (a === 'save') {
-      edit.status = val(cardEl, 'status'); edit.kind = val(cardEl, 'kind');
+      edit.src = val(cardEl, 'src'); edit.status = val(cardEl, 'status'); edit.kind = val(cardEl, 'kind');
       if (edit.status === '취소' && !confirm('취소로 바꾸면 캘린더 일정도 지워집니다. 바꿀까요?')) return;
       act.disabled = true; act.textContent = '저장하는 중…';
       run('adminSave', no, edit).then(function (res) {
@@ -536,7 +550,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 
   /* ── 직접 추가 ── */
   function fillAddForm() {
-    $('a-grade').innerHTML = opts(D.grades, '');
+    $('a-grade').innerHTML = opts(D.grades, ''); $('a-src').innerHTML = opts(D.srcs || [], '');
     $('a-time').innerHTML = opts(D.times, '');
     $('a-progs').innerHTML = D.programs.map(function (p) { return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 14px 0 0;font-size:16px"><input type="checkbox" name="a-prog" value="' + esc(p) + '">' + esc(p) + '</label>'; }).join('');
   }
@@ -548,7 +562,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
   });
   $('a-save').onclick = function () {
     var b = this;
-    var d = { name: $('a-name').value, phone: $('a-phone').value, school: $('a-school').value, grade: $('a-grade').value,
+    var d = { name: $('a-name').value, phone: $('a-phone').value, school: $('a-school').value, grade: $('a-grade').value, src: $('a-src').value,
       programs: Array.prototype.map.call(document.querySelectorAll('input[name=a-prog]:checked'), function (i) { return i.value; }),
       date: $('a-date').value, time: $('a-time').value, memo: $('a-memo').value };
     if ((d.date && !d.time) || (!d.date && d.time)) { $('a-msg').textContent = '날짜와 시간을 둘 다 넣거나 둘 다 비워 주세요.'; $('a-msg').className = 'msg show bad'; return; }
@@ -558,7 +572,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
       if (!res.ok) { $('a-msg').textContent = res.msg; $('a-msg').className = 'msg show bad'; return; }
       replaceRow(res.row);
       ['a-name', 'a-phone', 'a-school', 'a-date', 'a-memo'].forEach(function (id) { $(id).value = ''; });
-      $('a-grade').value = ''; $('a-time').value = '';
+      $('a-grade').value = ''; $('a-src').value = ''; $('a-time').value = '';
       document.querySelectorAll('input[name=a-prog]').forEach(function (i) { i.checked = false; });
       $('addOv').classList.remove('show');
       OPEN[res.row.no] = true; TAB = 'all'; render();
