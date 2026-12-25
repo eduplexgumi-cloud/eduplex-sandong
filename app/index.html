@@ -439,11 +439,13 @@ function reportHtml(C){const css=document.querySelector('head style').textConten
  </style></head><body>${C.sheet(C.R)}</body></html>`;}
 function linkMsg(s,C,url){return `[에듀플렉스 ${S.settings.center||''}]\n${s.name} 학생의 ${C.period} ${C.M?'월간':'주간'} 학습 리포트입니다.\n아래 링크를 누르면 리포트를 보실 수 있습니다.\n${url}`;}
 /* 리포트 보내기: nosend=true면 링크만 만들어 복사 (학원 카톡으로 직접 보낼 때) */
-function sendReport(s,nosend,testTo){const C=cur(s);S.rpt[s.id]=S.rpt[s.id]||{};const R=S.rpt[s.id][C.key]=S.rpt[s.id][C.key]||{};if(C.M&&!nosend&&!testTo&&!goalLines(R).length){const ag=autoGoalsM(C.D);if(ag.length)R.goal=ag.join('\n');}
- const rid=uid(),txt=C.text(R);
+function sendReport(s,nosend,testTo){const C=cur(s);S.rpt[s.id]=S.rpt[s.id]||{};const R0=S.rpt[s.id][C.key]=S.rpt[s.id][C.key]||{};if(C.M&&!nosend&&!testTo&&!goalLines(R0).length){const ag=autoGoalsM(C.D);if(ag.length)R0.goal=ag.join('\n');}
+ const rid=uid(),txt=C.text(R0);
+ /* 동기화로 S가 새로 합쳐지면(S=build) 예전 객체는 떨어져 나가므로, 화면 상태는 그때그때 S에서 다시 찾는다 */
+ const getR=()=>{S.rpt[s.id]=S.rpt[s.id]||{};return S.rpt[s.id][C.key]=S.rpt[s.id][C.key]||{};};
  postSync('report',{rid,name:s.name,grade:s.grade,period:C.period,kind:C.M?'월간':'주간',text:txt,html:reportHtml(C),nosend:!!nosend,testTo:testTo||''});
- R.res=testTo?'🧪 내 번호로 테스트 보내는 중…':(nosend?'링크 만드는 중…':'보내는 중…');save();render();
- let tries=0;const chk=()=>jsonp('act=rlog&ids='+rid,res=>{const L=(res&&res.log)||[];
+ {const R=getR();R.res=testTo?'🧪 내 번호로 테스트 보내는 중…':(nosend?'링크 만드는 중…':'보내는 중…');R.rid=rid;}save();render();
+ let tries=0;const chk=()=>jsonp('act=rlog&ids='+rid,res=>{const L=(res&&res.log)||[];const R=getR();
   if(!L.length&&++tries<5)return setTimeout(chk,4000);
   if(!L.length){R.res='결과를 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.';save();render2();return;}
   if(testTo){R.res='🧪 테스트 발송: '+L.map(x=>`${x.how} ${x.to} ${x.res}`).join(' · ')+' — 실제 학부모께는 가지 않았습니다.';
@@ -454,8 +456,14 @@ function sendReport(s,nosend,testTo){const C=cur(s);S.rpt[s.id]=S.rpt[s.id]||{};
   else{R.res=L.map(x=>`${x.how} ${x.to} ${x.res}`).join(' · ');
    R.gid=L.map(x=>x.gid).filter(Boolean).join(',');delete R.testOnly;
    if(L.some(x=>x.res==='보냄')){R.sent=today();}}
-  save();render2();},m=>{R.res='결과 확인 실패: '+m;save();render2();});
+  save();render2();},m=>{getR().res='결과 확인 실패: '+m;save();render2();});
  setTimeout(chk,5000);}
+/* 발송 결과 확인이 끊겨 '보내는 중…'으로 남은 리포트: 저장해 둔 요청 id(rid)로 발송 기록(rlog)을 다시 물어 맞춘다 */
+function healRpts(){if(!syncOn())return;Object.keys(S.rpt||{}).forEach(sid=>Object.keys(S.rpt[sid]||{}).forEach(k=>{const R=S.rpt[sid][k];
+ if(!R||!R.rid||R.sent||R.gid||R.testOnly||(R.res||'')!=='보내는 중…')return;
+ jsonp('act=rlog&ids='+encodeURIComponent(R.rid),res=>{const L=(res&&res.log)||[];if(!L.length)return;const R2=(S.rpt[sid]||{})[k]||R;
+  if(L[0].url)R2.url=L[0].url;R2.res=L.map(x=>`${x.how} ${x.to} ${x.res}`).join(' · ');R2.gid=L.map(x=>x.gid).filter(Boolean).join(',');if(L.some(x=>x.res==='보냄'))R2.sent=today();
+  save();if(!typing())render();},()=>{});}));}
 /* 숙제 번호 = 출결 명단 전화번호 뒷자리 4자리 (입구 태블릿과 같게) */
 function applyRoster(R){let ch=0;const g=x=>String(x||'').replace(/\s|학년/g,'');
  act().forEach(s=>{let h=R.filter(r=>r.n===s.name);if(h.length>1)h=h.filter(r=>g(r.g)===g(s.grade));if(h.length!==1||!/^\d{4}$/.test(h[0].l4))return;
@@ -1274,24 +1282,36 @@ function clStat(m,c){const e=$('clst');if(e){e.textContent=m;e.className='clst '
 function clRun(fn,...a){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(String(e&&e.message||e)))[fn](...a));}
 const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='file'&&a.id!=='clPw';};
 /* 서버 기록과 내 기록 합치기: 기준(since) 이후 내가 고친 단위는 내 것, 나머지는 서버 것 */
+/* 빈 학습일지(과목·D/C·상담 모두 빔) 판별 — 출결 자동 등원만으로 갓 만들어진 일지 구분용 */
+function logBlank(x){if(!x)return true;const rs=Array.isArray(x.rows)?x.rows:[];if(rs.some(r=>r&&['subj','book','unit','champ','plan','lv','dc','next'].some(f=>String(r[f]||'').trim())))return false;return !x.counsel&&!String(x.cnote||'').trim()&&!String(x.ctype||'').trim();}
 function clApply(srvU,since){const cur=strU(units(S)),srv=strU(srvU),M={};let mine=0;
  /* 삭제는 삭제표시(tomb)가 있는 유닛만 반영. 서버엔 있는데 내겐 없는 건(저장 끊김 등) 지우지 않고 서버 기록으로 되살림 */
  const myTomb=Object.assign({},(S.tomb)||{}),srvTomb=(srvU['T|tomb']&&typeof srvU['T|tomb']==='object')?srvU['T|tomb']:{},
   dead=k=>k!=='T|tomb'&&((k in myTomb)||(k in srvTomb));
  Object.keys(srv).forEach(k=>{if(dead(k))return;
-  if(k in cur){if(cur[k]!==since[k]){M[k]=JSON.parse(cur[k]);mine++;}else M[k]=srvU[k];}
-  else M[k]=srvU[k];});
+  if(!(k in cur)){M[k]=srvU[k];return;}
+  if(cur[k]===since[k]){M[k]=srvU[k];return;}
+  const cv=JSON.parse(cur[k]);
+  /* 내 화면엔 비어 있던 일지(출결 자동 등원만)가 서버의 작성된 일지를 덮지 않게 — 기준(since)에도 내용이 없었을 때만(보고 지운 경우는 그대로 내 것) */
+  if(k[0]==='L'&&logBlank(cv)&&!logBlank(srvU[k])&&(!(k in since)||logBlank(JSON.parse(since[k])))){
+   const sv=Object.assign({},srvU[k]);
+   if(!sv.arrive&&cv.arrive&&cv.arriveAuto){sv.arrive=cv.arrive;sv.arriveAuto=true;}
+   if(!sv.leave&&cv.leave&&cv.leaveAuto){sv.leave=cv.leave;sv.leaveAuto=true;}
+   M[k]=sv;return;
+  }
+  M[k]=cv;mine++;});
  Object.keys(cur).forEach(k=>{if(dead(k)||(k in srv))return;M[k]=JSON.parse(cur[k]);if(cur[k]!==since[k])mine++;});
  S=build(M);norm();S.tomb=Object.assign({},srvTomb,myTomb);
  CL.base=srv;clKeep();return mine;}
 function clKeep(){try{localStorage.setItem('eduplex_app_base',JSON.stringify({ver:CL.ver,base:CL.base}));}catch(e){}}
 /* 빠른 시작: 지난번 받은 기록으로 바로 보여 주고, 뒤에서 구글과 맞춤 */
 async function clFast(pw,c){load();CL.pw=pw;CL.ver=c.ver;CL.base=c.base||{};CL.ok=true;ensureTokens();render();clStat('☁ 확인 중…','busy');
- syncAtt(false);setInterval(()=>syncAtt(false),180000);setInterval(clPull,60000);
+ setInterval(()=>syncAtt(false),180000);setInterval(clPull,60000);
  try{const r=await clRun('appLoad',pw,CL.ver);if(r.key&&!S.settings.syncKey)S.settings.syncKey=r.key;
   if(!r.same&&r.data){CL.ver=r.ver;clApply(units(JSON.parse(r.data)),CL.base);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(!typing())render();}
-  clPush();}
- catch(e){if(/비밀번호/.test(e)){CL.ok=false;try{localStorage.removeItem('eduplex_app_pw');localStorage.removeItem('eduplex_app_base');}catch(_){}$('main').innerHTML='';clLoginBox('비밀번호가 바뀌었습니다. 다시 넣어 주세요.');}else clStat('⚠ 연결 안 됨','bad');}}
+  /* 출결 자동 등원은 서버 기록을 받아 합친 뒤에 — 빈 일지가 먼저 만들어져 서버 기록과 부딪치지 않게 */
+  syncAtt(false);healRpts();clPush();}
+ catch(e){if(/비밀번호/.test(e)){CL.ok=false;try{localStorage.removeItem('eduplex_app_pw');localStorage.removeItem('eduplex_app_base');}catch(_){}$('main').innerHTML='';clLoginBox('비밀번호가 바뀌었습니다. 다시 넣어 주세요.');}else clStat('⚠ 연결 안 됨','bad');syncAtt(false);}}
 function clQueue(){if(!CL.ok)return;clearTimeout(CL.t);CL.wait=true;clStat('저장 대기…','busy');CL.t=setTimeout(()=>{CL.wait=false;clPush();},1200);}
 async function clPush(){if(!CL.ok)return;if(CL.busy){clQueue();return;}
  const sent=strU(units(S)),tb=(S.tomb)||{},set={},del=[];Object.keys(sent).forEach(k=>{if(CL.base[k]!==sent[k])set[k]=JSON.parse(sent[k]);});Object.keys(CL.base).forEach(k=>{if(!(k in sent)&&tb[k])del.push(k);});
@@ -1316,7 +1336,7 @@ async function clStart(pw){clStat('☁ 불러오는 중…','busy');const b=$('c
   clKeep();
   if(r.key&&!S.settings.syncKey)S.settings.syncKey=r.key;
   const d=$('clLogin');if(d)d.remove();CL.ok=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
-  ensureTokens();render();clStat('☁ 저장됨');clQueue();
+  ensureTokens();render();clStat('☁ 저장됨');healRpts();clQueue();
   syncAtt(false);setInterval(()=>syncAtt(false),180000);setInterval(clPull,60000);}
  catch(e){try{localStorage.removeItem('eduplex_app_pw');}catch(_){}clLoginBox(/비밀번호/.test(e)?'비밀번호가 맞지 않습니다.':'연결하지 못했습니다: '+e);}}
 if(APP){load();S.students=[];S.logs={};S.weeks={};S.hw=[];S.pa=[];S.ex=[];S.rpt={};$('main').innerHTML='';
