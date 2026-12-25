@@ -508,8 +508,8 @@ function copyTxt(txt,btn){(navigator.clipboard?navigator.clipboard.writeText(txt
 function matchStu(n,g){const L=S.students.filter(s=>(s.name||'').trim()===n);if(L.length===1)return L[0];
  if(L.length>1){const gd=String(g||'').replace(/\s|학년/g,'');return L.find(s=>String(s.grade||'').replace(/\s|학년/g,'')===gd)||null;}return null;}
 function applyAtt(rows){const by={},miss=new Set();
- rows.forEach(x=>{const s=matchStu(x.n,x.g);if(!s){miss.add(x.n);return;}const o=by[x.d+'|'+s.id]=by[x.d+'|'+s.id]||{d:x.d,sid:s.id,in:'',out:''};
-  if(x.k==='등원'){if(!o.in||x.t<o.in)o.in=x.t;}else if(x.k==='하원'){if(!o.out||x.t>o.out)o.out=x.t;}});
+ rows.forEach(x=>{const s=matchStu(x.n,x.g);if(!s){miss.add(x.n);return;}const o=by[x.d+'|'+s.id]=by[x.d+'|'+s.id]||{d:x.d,sid:s.id,in:'',out:''};const t=tpad(x.t);
+  if(x.k==='등원'){if(!o.in||t<o.in)o.in=t;}else if(x.k==='하원'){if(!o.out||t>o.out)o.out=t;}});
  Object.values(by).forEach(o=>{const L=logRec(o.d,o.sid);
   if(o.in&&(!L.arrive||L.arriveAuto)){L.arrive=o.in;L.arriveAuto=true;}
   if(o.out&&(!L.leave||L.leaveAuto)){L.leave=o.out;L.leaveAuto=true;}});
@@ -527,9 +527,11 @@ function planAtt(s,d){const w=weekOf(s.id,monOf(d)),i=dowIdx(d);
 /* 학생의 첫 기록 날 (이 날 전은 프로그램을 쓰기 전이라 계획 등원·결석으로 세지 않음) */
 function firstSeen(sid){let f='';Object.keys(S.logs).forEach(d=>{const L=S.logs[d][sid];if(L&&(L.arrive||(L.rows||[]).length||L.counsel)&&(!f||d<f))f=d;});return f;}
 function attState(s,d){const L=logOf(d,s.id),f=firstSeen(s.id),pl=f&&d>=f?planAtt(s,d):'',pin=(pl.match(/^\d{1,2}:\d{2}/)||[''])[0];
- if(attended(d,s.id)){if(L.arrive&&pin&&L.arrive>addMin(pin,10))return ['지각 '+L.arrive,'att-late','late'];return ['✔ 등원'+(L.arrive?' '+L.arrive:''),'att-ok','ok'];}
+ if(attended(d,s.id)){if(L.arrive&&pin&&tpad(L.arrive)>addMin(pin,10))return ['지각 '+L.arrive,'att-late','late'];return ['✔ 등원'+(L.arrive?' '+L.arrive:''),'att-ok','ok'];}
  if(pl&&d<today())return ['✘ 결석','att-no','no'];return ['','',''];}
 function addMin(hm,m){const[h,mi]=hm.split(':').map(Number),t=h*60+mi+m;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}
+/* '9:05'(입구 태블릿 예전 기록)처럼 0패딩 없는 시각도 '09:05'로 맞춰 비교 */
+function tpad(hm){const m=String(hm||'').match(/^(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,'0')+':'+m[2]:String(hm||'');}
 function hwStatus(h,ref){if(h.st==='완료')return ['✔ 완료','ok'];if(h.st==='제출')return ['📷 사진 제출','ok'];if(h.due&&h.due<ref)return ['밀림','late'];if(h.due&&h.due===ref)return ['오늘 마감','soon'];return [h.st||'진행 전',''];}
 function dday(h){if(h.st==='완료')return '<span class="dd ok">완료</span>';if(!h.due)return '';const n=Math.round((new Date(h.due)-new Date(today()))/864e5);
  return n<0?`<span class="dd late">지남 ${-n}일</span>`:n===0?'<span class="dd soon">D-day</span>':`<span class="dd ${n<=2?'soon':''}">D-${n}</span>`;}
@@ -896,8 +898,8 @@ function vRpt(){const M=V.rsub==='month';if(M)V.ym=V.ym||prevYmIfEarly();const m
  if(V.rsub==='list')return h+rptList(mon);
  const s=stuById(V.sid),C=cur(s),D=C.D,R=(S.rpt[s.id]=S.rpt[s.id]||{})[C.key]||{},q=k=>`rpt.${s.id}.${C.key}.${k}`;
  const nx=M?'다음 달':'다음 주';
- h+=`<div class="card noprint"><div class="row">${stuSel('rSid',s.id)}${R.sent?`<span class="pill p-ok">발송 ${md(R.sent)}</span>`:(R.testOnly&&R.gid?'<span class="pill p-blue">테스트</span>':'<span class="pill p-amber">미발송</span>')}<span class="sp"></span>
-  ${syncOn()?`<button class="btn big" data-act="rsend">알림톡으로 보내기</button>`:`<button class="btn big" data-act="print">인쇄 · PDF</button>`}<details class="more"><summary class="btn ghost">더 보기</summary><div class="morebx">${syncOn()?`<button class="btn ghost sm" data-act="rlink">리포트 링크 복사</button><button class="btn ghost sm" data-act="rtest" title="실제 학부모께는 안 가고, 넣은 내 번호로만 1회 보냅니다">내 번호로 1회 테스트</button><button class="btn ghost sm" data-act="print">인쇄 · PDF</button>`:''}<button class="btn ghost sm" data-act="copy">글로 복사</button><hr><button class="btn ${R.sent?'dz':'ghost'} sm" data-act="sent">${R.sent?'발송 기록 지우기':'발송함으로 표시'}</button></div></details></div>
+ h+=`<div class="card noprint"><div class="row">${stuSel('rSid',s.id)}${R.sent?`<span class="pill p-ok">✔ 발송 완료 ${md(R.sent)}</span>`:(R.testOnly&&R.gid?'<span class="pill p-blue">테스트</span>':'<span class="pill p-amber">미발송</span>')}<span class="sp"></span>
+  ${syncOn()?(R.sent?`<button class="btn ghost big" data-act="rsend" title="${md(R.sent)}에 발송한 리포트입니다. 다시 누르면 학부모님께 한 번 더 갑니다">발송됨 · 다시 보내기</button>`:`<button class="btn big" data-act="rsend">알림톡으로 보내기</button>`):`<button class="btn big" data-act="print">인쇄 · PDF</button>`}<details class="more"><summary class="btn ghost">더 보기</summary><div class="morebx">${syncOn()?`<button class="btn ghost sm" data-act="rlink">리포트 링크 복사</button><button class="btn ghost sm" data-act="rtest" title="실제 학부모께는 안 가고, 넣은 내 번호로만 1회 보냅니다">내 번호로 1회 테스트</button><button class="btn ghost sm" data-act="print">인쇄 · PDF</button>`:''}<button class="btn ghost sm" data-act="copy">글로 복사</button><hr><button class="btn ${R.sent?'dz':'ghost'} sm" data-act="sent">${R.sent?'발송 기록 지우기':'발송함으로 표시'}</button></div></details></div>
   ${R.res?`<div class="${/실패/.test(R.res)?'warn':'info'}">${esc(R.res)}</div>`:''}
   ${R.url?`<div class="row note" style="margin-top:4px">학부모용 리포트 링크: <a href="${esc(R.url)}" target="_blank">열어 보기</a><button class="btn ghost sm" data-act="rcopy">링크 다시 복사</button><span>(의견을 고쳤으면 링크를 다시 만들어 주세요)</span></div>`:''}
   ${!D.att&&!D.rows.length?`<div class="warn">이 ${M?'달':'주'}에는 학습일지 기록이 없습니다. 학습일지에 D/C를 적으면 리포트가 채워집니다.</div>`:''}
@@ -1202,7 +1204,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
   case 'sync':syncAtt(true);return;
   case 'links':{ensureTokens();copyTxt(`숙제 제출 주소: ${hwHome()}\n`+act().map(x=>`${x.name}: ${x.pin}`).join('\n'),t);return;}
   case 'qr':printQr();return;
-  case 'rsend':{const C=cur(s);if(!confirm(`${s.name} 학생 학부모님께 ${C.label} 리포트를 카카오 알림톡으로 보냅니다.\n(출결 명단의 학부모 번호 · '리포트 보기' 버튼이 달린 안내)\n\n먼저 아래 화면의 리포트 내용을 확인하셨나요? 보낼까요?`))return;sendReport(s,false);return;}
+  case 'rsend':{const C=cur(s);const sd=C.R.sent;if(sd){if(!confirm(`${s.name} 학생 이 ${C.label} 리포트는 이미 ${md(sd)}에 발송한 것으로 기록되어 있습니다.\n같은 리포트를 학부모님께 한 번 더 보내게 됩니다.\n\n정말 다시 보낼까요?`))return;}else if(!confirm(`${s.name} 학생 학부모님께 ${C.label} 리포트를 카카오 알림톡으로 보냅니다.\n(출결 명단의 학부모 번호 · '리포트 보기' 버튼이 달린 안내)\n\n먼저 아래 화면의 리포트 내용을 확인하셨나요? 보낼까요?`))return;sendReport(s,false);return;}
   case 'rlink':{sendReport(s,true);return;}
   case 'rtest':{const def=S.settings.testPhone||'';const num=prompt('이 리포트를 테스트로 보낼 ‘내 번호’를 넣어 주세요.\n실제 학부모께는 가지 않고, 이 번호로만 1회 갑니다.',def);if(num===null)return;const dg=String(num).replace(/[^0-9]/g,'');if(!/^01\d{8,9}$/.test(dg)){alert('휴대폰 번호를 010… 형식으로 넣어 주세요.');return;}S.settings.testPhone=dg;save();const C=cur(s);if(!confirm(s.name+' 학생 '+C.label+' 리포트를\n'+dg+' 번호로만 테스트 발송합니다.\n(실제 학부모께는 가지 않습니다)\n\n보낼까요?'))return;sendReport(s,false,dg);return;}
   case 'rcopy':{const C=cur(s);copyTxt(linkMsg(s,C,C.R.url),t);return;}
