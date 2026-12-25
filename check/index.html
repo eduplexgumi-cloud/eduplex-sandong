@@ -37,8 +37,8 @@ input,select,textarea{border:1px solid #b9c7d6;border-radius:8px;padding:8px 10p
 .ans{border:1px solid #bcd9c6;background:#f2faf5;border-radius:10px;padding:12px 15px;font-size:17px;margin:0 0 14px}.ans b{color:var(--ok);display:block;font-size:14px}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.big button{border-radius:12px;padding:17px 10px;font-size:19px;font-weight:800;border:2px solid;background:#fff}
 .big .o{border-color:var(--ok);color:var(--ok)}.big .o:hover{background:var(--okb)}.big .n{border-color:var(--red);color:var(--red)}.big .n:hover{background:var(--redb)}
-.self{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}.self button{border:2px solid #b9c7d6;background:#fff;border-radius:12px;padding:18px 8px;font-size:19px;font-weight:800}.self button:hover{border-color:var(--blue)}
-.gap{border-radius:10px;padding:11px 14px;margin:12px 0;background:var(--warnb);color:#6d3c00}.gap.g{background:var(--okb);color:#125a29}
+.self{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}.self button{border:2px solid #b9c7d6;background:#fff;border-radius:12px;padding:18px 8px;font-size:19px;font-weight:800}.self button:hover{border-color:var(--blue)}.self button b{display:block}.self button small{display:block;margin-top:5px;font-size:12.5px;font-weight:600;color:var(--sub);line-height:1.3}
+.gap{border-radius:10px;padding:11px 14px;margin:12px 0;background:var(--warnb);color:#6d3c00}.gap.g{background:var(--okb);color:#125a29}.modebar{border-radius:10px;padding:9px 13px;margin:0 0 12px;border:1px solid #c9d7e6;background:var(--soft)}.modebar b{display:block;font-size:15.5px}.modebar span{display:block;font-size:14px;color:var(--sub);margin-top:2px}.modebar .a4g{display:inline-block;margin-top:5px;padding:2px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font-weight:700;font-size:13px}.modebar.sure{background:#e9f7ee;border-color:#b6dfc4}.modebar.half{background:#fff5df;border-color:#efd18f}.modebar.base{background:#fdebe9;border-color:#f0b9b2}
 .sbar{margin-bottom:8px;flex-wrap:nowrap}.sbar input{flex:1;min-width:0;padding:5px 8px;font-size:14px}
 .crit{margin-top:14px;padding:5px 10px;border-radius:8px;background:var(--soft);color:var(--sub);font-size:13px;line-height:1.45}
 .whybox{margin-top:12px;padding:9px 12px;border:1px dashed #b9c7d6;border-radius:10px;background:#fafcff}.whybox .seg button{padding:6px 11px;font-size:14px}
@@ -191,23 +191,48 @@ function questions(step,c){const G=grpOf(c.subj),P=PERIOD[c.mode]||PERIOD['학�
  return L;}
 function josa(w,j){const c=w.charCodeAt(w.length-1),b=c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:/[013678LMNR]$/i.test(w),P=[['은','는'],['이','가'],['을','를'],['과','와']].find(p=>p.includes(j));return P?P[b?0:1]:j;}
 /* 질문 흐름 (본사 D-map): 끝나면 {lv} */
-function flow(path,easy){let s=easy?'term':'goal';
- for(const [st,r] of path){const o=r==='O';
-  if(s==='goal')s=o?'apply':easy?'ping':'term';
-  else if(s==='term'){if(!o)return {lv:'F'};s=easy?'goal':'ping';}
-  else if(s==='apply'){if(o)return {lv:'S'};s='ping';}
-  else if(s==='ping'){if(o)return {lv:'A'};s='show';}
-  else if(s==='show')return {lv:o?'B':'C'};}
+/* 질문 흐름 v12: 학생이 고른 3갈래(과신 검증 / 빈틈 연결 / 기초 세우기)마다 시작 단계·분기·등급이 다름 (끝나면 {lv}, 진행 중이면 {step}) */
+const SELF_MODE={'설명할 수 있어요':'sure','반반이에요':'half','잘 모르겠어요':'base'};
+function flow(path,self){const md=SELF_MODE[self]||'half';let s=md==='sure'?'goal':md==='base'?'ping':'term',x='';
+ for(const [,r] of path){const o=r==='O';
+  if(md==='sure'){
+   if(s==='goal'){if(o)s='apply';else{s='ping';x='gx';}}
+   else if(s==='apply'){if(o)return {lv:'S'};s='ping';x='ax';}
+   else if(s==='ping'){if(x==='gx'){if(o)s='term';else{s='show';x='sF';}}else{if(o)return {lv:'A'};s='show';x='sB';}}
+   else if(s==='term')return {lv:o?'B':'C'};
+   else if(s==='show')return {lv:x==='sF'?(o?'C':'F'):(o?'B':'C')};
+  }else if(md==='half'){
+   if(s==='term'){if(o)s='goal';else{s='ping';x='tx';}}
+   else if(s==='goal'){if(x==='txp')return {lv:o?'A':'B'};if(o)s='apply';else{s='ping';x='gx';}}
+   else if(s==='apply'){if(o)return {lv:'S'};s='ping';x='ax';}
+   else if(s==='ping'){if(x==='tx'){if(o){s='goal';x='txp';}else{s='show';x='sF';}}else{if(o)return {lv:'A'};s='show';x='sB';}}
+   else if(s==='show')return {lv:x==='sF'?(o?'C':'F'):(o?'B':'C')};
+  }else{
+   if(s==='ping'){if(o){s='term';x='';}else{s='show';x='sF';}}
+   else if(s==='term'){if(o){s='goal';x='tg';}else{s='show';x='sB';}}
+   else if(s==='goal')return {lv:o?'A':'B'};
+   else if(s==='show')return {lv:x==='sF'?(o?'C':'F'):(o?'B':'C')};
+  }
+ }
  return {step:s};}
 const STEPN={goal:'핵심 설명',term:'용어',apply:'응용',ping:'힌트 질문',show:'책 보고 다시'};
+const SELF_SUB={'설명할 수 있어요':'핵심→응용 직행 (과신 검증)','반반이에요':'용어→힌트 (빈틈 대조)','잘 모르겠어요':'힌트→책 1곳 (기초 설명)'};
+const MODE_UI={'설명할 수 있어요':{cls:'sure',badge:'🟢 과신 검증 모드 · 인출+전이',coach:"책 없이 핵심→응용까지 직행합니다. 막히면 '아는 착각'을 체크하고 며칠 뒤 재인출로 잡으세요.",a4:'A4 활용: 통과하면 응용·심화 문항 위주 확인'},
+ '반반이에요':{cls:'half',badge:'🟡 빈틈 연결 모드 · 정교화+즉시 피드백',coach:"용어와 '왜/어떻게?'를 좁힌 뒤, 잘못 기억한 채 넘어가지 않게 반드시 정답·교재와 바로 대조하세요.",a4:'A4 활용: 전체 문항(개념+응용) 풀고 막힌 문항만 정리'},
+ '잘 모르겠어요':{cls:'base',badge:'🔴 기초 세우기 모드 · 단계적 자기 설명',coach:"'그냥 다시 읽기'는 효과가 낮아요. 쉬운 힌트 → 책 1곳만 보고 덮은 뒤 자기 말로 설명하게 돕습니다.",a4:'A4 활용: 기본 개념 문항부터 1:1 확인 (2쪽 힌트 활용)'}};
 const gapOf=(self,lv)=>self==='설명할 수 있어요'&&'BCF'.includes(lv)?'over':self==='잘 모르겠어요'&&'SA'.includes(lv)?'under':'';
 function autoText(c,lv){const u=[c.unit||c.book].filter(Boolean).join(' '),pre=u?u+' — ':'',goalO=c.path.some(p=>p[0]==='goal'&&p[1]==='O');
  let t='',n='';
  if(!lv){t=c.plan==='미완'?'계획한 분량을 마치지 못해 설명 점검은 다음 시간으로 미룸.':'';n='남은 분량 먼저 하기';}
- else{t={S:'책을 덮고 핵심 내용을 스스로 설명하고, 이어진 응용 질문에도 답함.',A:'책을 덮고 설명하다 한 번 막혔으나, 힌트를 듣고 스스로 답을 찾아 설명을 마침.',B:'설명이 중간에 막혀 교재를 함께 본 뒤 자기 말로 다시 설명함.',
-   C:goalO?'기본 개념은 설명하지만 문제에 적용해 설명하는 것은 아직 어려움.':'용어의 뜻은 알고 있으나 원리를 설명하는 것은 아직 어려움.',F:'아직 책 없이 설명하기 어려워 개념부터 다시 공부하기로 함.'}[lv];
+ else{const baseM=c.self==='잘 모르겠어요',termX=c.path.some(p=>p[0]==='term'&&p[1]==='X'),showO=c.path.some(p=>p[0]==='show'&&p[1]==='O');
+  t={S:'책을 덮고 핵심 내용을 스스로 설명하고, 이어진 응용 질문에도 답함.',A:'책을 덮고 설명하다 한 번 막혔으나, 힌트를 듣고 스스로 답을 찾아 설명을 마침.',B:'설명이 중간에 막혀 교재를 함께 본 뒤 자기 말로 다시 설명함.',
+   C:goalO?'기본 개념은 설명하지만 문제에 적용해 설명하는 것은 아직 어려움.':termX?'용어의 뜻부터 다시 확인이 필요한 단계라, 교재를 보며 개념을 처음부터 잡기로 함.':showO?'쉬운 힌트 질문에서 막혀 교재를 본 뒤 자기 말로 다시 설명하는 데까지는 감.':'용어의 뜻은 알고 있으나 원리를 설명하는 것은 아직 어려움.',F:'아직 책 없이 설명하기 어려워 개념부터 다시 공부하기로 함.'}[lv];
   const g=gapOf(c.self,lv);if(g==='over')t+=' 안다고 느꼈던 부분을 말로 설명해 보며 빈 곳을 찾음.';if(g==='under')t+=' 자신 없어 했지만 실제로는 잘 알고 있었음.';
-  const w=c.unit||'오늘 내용';n={S:'다음 분량으로 넘어가기',A:'막혔던 부분 한 번 더 말로 설명하기',B:w+' 다시 읽고 다음 시간 첫 5분에 설명하기',C:w+' 개념 쪽 다시 공부하고 기본 문제 풀기',F:w+' 개념을 처음부터 다시 공부하기'}[lv];
+  const w=c.unit||'오늘 내용';
+  if(c.self==='설명할 수 있어요')n='SA'.includes(lv)?(lv==='A'?'막혔던 부분 한 번 더 말로 설명 + ':'')+w+' 응용·변형 문제 풀이(교차 연습)':w+(lv==='C'?' 개념부터 다시 보고':lv==='F'?' 개념을 처음부터 다시 공부하고':'')+' 아는 착각 포인트 정리 + 2~3일 뒤 재인출(분산 복습)';
+  else if(c.self==='반반이에요')n=w+' 헷갈린 개념 교재·정답 대조 후 빈틈 오답 정리 + 기본 유사문제';
+  else if(baseM)n=w+' 교재 해당 1곳 확인 후 백지/말로 다시 설명(단순 재독 금지) + 기본 개념 확인';
+  else n={S:'다음 분량으로 넘어가기',A:'막혔던 부분 한 번 더 말로 설명하기',B:w+' 다시 읽고 다음 시간 첫 5분에 설명하기',C:w+' 개념 쪽 다시 공부하고 기본 문제 풀기',F:w+' 개념을 처음부터 다시 공부하기'}[lv];
   if(c.plan&&c.plan!=='완료')n='남은 분량 먼저 하기, '+n;}
  if(c.plan&&c.plan!=='완료'&&c.why)t+=' (계획 '+(c.plan==='일부'?'일부만 함':'못 함')+': '+c.why+')';
  return {dc:t?pre+t.trim():'',next:n};}
@@ -335,7 +360,8 @@ function pickUnit(){const g=gradeOf(stu(V.sid).grade),L=findUnits(C.subj,C.unit+
 function sync2C(){[['cs','subj'],['cb','book'],['cu','unit'],['cw','why'],['cd','dc'],['cn','next']].forEach(([i,k])=>{const e=$(i);if(e)C[k]=e.value;});}
 const WHYS=['개념 모름','계산·적용 실수','문제 해석','시간 부족'];
 function whyChips(){return `<div class="whybox"><div class="lb">막힌 이유 <span class="note">(하나 골라 두면 기록에 남습니다)</span></div><div class="seg">${WHYS.map(x=>`<button data-a="whyb" data-v="${x}" class="${C.whyB===x?'on':''}" aria-pressed="${C.whyB===x}">${x}</button>`).join('')}</div></div>`;}
-function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),F=flow(C.path,C.easy),P=PERIOD[C.mode],ph=phOf(C.subj),lvl=g[0]||'중',bk=[...new Set(Object.values(D.logs).flatMap(x=>((x[s.id]||{}).rows||[]).map(r=>r.book)).filter(Boolean))].slice(-30);
+const modeBanner=self=>{const m=MODE_UI[self];return m?`<div class="modebar ${m.cls}"><b>${esc(m.badge)}</b><span>${esc(m.coach)}</span><span class="a4g">${esc(m.a4)}</span></div>`:''};
+function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),F=flow(C.path,C.self),P=PERIOD[C.mode],ph=phOf(C.subj),lvl=g[0]||'중',bk=[...new Set(Object.values(D.logs).flatMap(x=>((x[s.id]||{}).rows||[]).map(r=>r.book)).filter(Boolean))].slice(-30);
  const allU=findUnits(C.subj,'',g,true);
  let h=`<div class="ck"><div class="card l"><div class="row"><button class="b s" data-a="back">← 목록</button><h2>${esc(s.name)}</h2><span class="note">${esc(s.grade||'')} · ${C.mode}</span></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">과목<select id="cs">${[...new Set([...SUBJ,C.subj])].filter(Boolean).map(x=>`<option ${x===C.subj?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="f">교재<input id="cb" list="bl" value="${esc(C.book)}" placeholder="${esc(ph.book)}"></label></div><datalist id="bl">${bk.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
@@ -347,17 +373,18 @@ function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),F=flow(C.path,C.easy),P=
   <div><div class="lb">공부한 단계 <span class="note">(CHAMP)</span></div><div class="seg">${[['C','이해'],['H','사고'],['A','정리'],['M','암기'],['P','문제']].map(([k,n])=>`<button data-a="set" data-k="champ" data-v="${k}" class="${C.champ===k?'on':''}">${n}</button>`).join('')}</div></div>
   <div class="printbar"><button class="b p" data-a="print" style="width:100%">🖨️ A4 인쇄 (학생용+정답지)</button><div class="note" style="margin-top:5px;text-align:center">1쪽 학생용 확인 문제지 · 2쪽 매니저용 정답·힌트</div></div>
   </div><div class="card" style="min-height:420px">`;
+ if(C.self)h+=modeBanner(C.self);
  if(C.done)h+=vResult();
  else if(!C.self)h+=`<h3>1. 책을 덮고, 먼저 학생이 고릅니다</h3><div class="q">${C.unit?`‘${esc(C.unit.replace(/\s*[Pp]\.?\s*\d.*$/,''))}’, `:'오늘 공부한 내용, '}책 없이 설명할 수 있어?</div>${C.guess?`<p class="note">플래너에는 ‘${esc(C.guess)}’라고 적었습니다.${C.say?` “${esc(C.say)}”`:''}</p>`:''}
-   <div class="self">${['설명할 수 있어요','반반이에요','잘 모르겠어요'].map(x=>`<button data-a="self" data-v="${x}">${x}</button>`).join('')}</div>
+   <div class="self">${['설명할 수 있어요','반반이에요','잘 모르겠어요'].map(x=>`<button data-a="self" data-v="${x}"><b>${x}</b><small>${SELF_SUB[x]}</small></button>`).join('')}</div>
    <p class="note" style="margin-top:18px">학생의 생각과 실제 설명을 비교하려고 먼저 묻습니다. 맞고 틀림을 말해 주지 말고 바로 질문으로 넘어가세요.</p><p><button class="b t" data-a="skip">오늘은 묻지 않고 기록만 남기기</button></p>`;
  else{const st=F.step,c=C;let q;
   if(st==='ping'||st==='show'){const u=C.unitQ,G=grpOf(C.subj);const last=C.path.filter(p=>p[1]==='X').pop(),lq=last&&C.asked[last[0]]||{};
-   q=st==='ping'?{q:u&&(!lq.q||[u.gq,u.tq,u.aq].includes(lq.q))?u.p:PING_G[G],a:'정답을 알려 주지 말고 쉬운 질문부터 한 단계씩. 스스로 답에 닿으면, 처음 질문에 다시 답하게 하세요.',k:'힌트 질문',re:lq.q,ra:lq.a}:{q:'책에서 그 부분을 찾아 읽고, 다시 덮은 다음 네 말로 설명해 볼까?',a:lq.a||'교재 설명과 비교',k:'책 보고 다시',re:lq.q};}
+   q=st==='ping'?{q:u&&(!lq.q||[u.gq,u.tq,u.aq].includes(lq.q))?u.p:PING_G[G],a:'정답을 알려 주지 말고 쉬운 질문부터 한 단계씩. 스스로 답에 닿으면, 처음 질문에 다시 답하게 하세요.',k:'힌트 질문',re:lq.q,ra:lq.a}:{q:'책에서 그 부분을 찾아 읽고, 다시 덮은 다음 네 말로 설명해 볼까?',a:lq.a||'교재 설명과 비교',k:'책 보고 다시',re:lq.q};if(st==='ping')C.asked.ping={q:q.q,a:q.a};}
   else{const L=questions(st,C);q=L[C.qi%L.length];C.asked[st]={q:q.q,a:q.a};q.more=L.length>1;}
   const seq=['goal','term','apply','ping','show'];
   h+=`<div class="steps">${C.path.map(p=>`<span class="${p[1]==='O'?'o':'n'}">${STEPN[p[0]]} ${p[1]==='O'?'설명함':'막힘'}</span>`).join('')}<span class="c">${STEPN[st]}</span></div>
-   <div class="row"><span class="pill bl">${esc(q.k)}</span>${q.more?'<button class="b s t" data-a="moreq">다른 질문</button>':''}${C.easy&&!C.path.length?'<span class="note">최근에 막힌 적이 많아 용어부터 묻습니다.</span>':''}</div>
+   <div class="row"><span class="pill bl">${esc(q.k)}</span>${q.more?'<button class="b s t" data-a="moreq">다른 질문</button>':''}${C.self==='잘 모르겠어요'&&!C.path.length?'<span class="note">쉬운 힌트 질문부터 시작합니다.</span>':''}</div>
    <div class="q">${esc(q.q)}</div>${q.re?`<p class="note">처음 질문: ${esc(q.re)}</p>`:''}
    ${C.ans?`<div class="ans"><b>${st==='ping'?'이렇게 도와주세요':'들어야 할 답'}</b>${esc(q.a)}${q.ra?`<br><b style="margin-top:6px">처음 질문의 답</b>${esc(q.ra)}`:''}</div>`:''}
    <button class="b s" data-a="ans">${C.ans?'답 가리기':st==='ping'?'돕는 방법 보기':'들어야 할 답 보기'} <span class="note">스페이스</span></button>
@@ -366,14 +393,14 @@ function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),F=flow(C.path,C.easy),P=
    <div class="row" style="margin-top:14px"><button class="b s t" data-a="undo">한 단계 뒤로</button><span class="sp"></span><span class="note">숫자 1 설명함, 2 막힘</span></div>`;}
  return h+'</div></div>';}
 function vResult(){const g=gapOf(C.self,C.lv);return `<h3>점검 결과</h3><div class="row">${['S','A','B','C','F'].map(l=>`<button class="b" style="padding:4px 6px;${C.lv===l?'border:3px solid var(--blue)':''}" data-a="lv" data-v="${l}" aria-label="이해도 ${l}" aria-pressed="${C.lv===l}"><span class="lv ${l}">${l}</span></button>`).join('')}<b>${C.lv?LVT[C.lv]:'이해도 없이 기록'}</b></div>
- ${g==='over'?'<div class="gap"><b>안다고 했지만 설명에서 막혔습니다.</b><br>학생에게 이렇게 말해 주세요. “읽을 때 아는 느낌과, 덮고 설명하는 건 달라. 오늘 그걸 찾은 거야.”</div>':g==='under'?'<div class="gap g"><b>자신 없다고 했지만 잘 설명했습니다.</b><br>학생에게 이렇게 말해 주세요. “네가 생각한 것보다 잘 알고 있어. 방금 책 없이 설명했잖아.”</div>':''}
+ ${g==='over'?'<div class="gap"><b>안다고 했지만 설명에서 막혔습니다.</b><br>학생에게 이렇게 말해 주세요. “읽을 때 아는 느낌과, 덮고 설명하는 건 달라. 오늘 그걸 찾은 거야.”<br><b>아는 착각 포인트</b>를 정리하고 <b>2~3일 뒤 책 없이 다시 꺼내 설명</b>하게 하세요.</div>':g==='under'?'<div class="gap g"><b>자신 없다고 했지만 잘 설명했습니다.</b><br>학생에게 이렇게 말해 주세요. “네가 생각한 것보다 잘 알고 있어. 방금 책 없이 설명했잖아.”</div>':''}
  ${(C.showWhy||C.whyB)&&(!C.lv||'CF'.includes(C.lv))?whyChips():''}
  <label class="f" style="margin-top:12px">D/C 내용 (학습일지와 학부모 리포트에 들어갑니다)<textarea id="cd" rows="4">${esc(C.dc)}</textarea></label>
  <label class="f" style="margin-top:12px">다음 할 일<input id="cn" value="${esc(C.next)}"></label>
  ${makeRe(C,C.lv,V.d)?`<p class="note">막혔던 질문은 ${md(makeRe(C,C.lv,V.d).due)}부터 다시 물어보게 남겨 둡니다.</p>`:''}
  <div class="row" style="margin-top:14px"><button class="b" style="padding:12px 22px" data-a="save">저장</button><button class="b p" style="padding:12px 22px" data-a="savenext">저장하고 다음 학생 →</button><button class="b t" data-a="redo">처음부터 다시 묻기</button></div>`;}
 function finish(lv){C.lv=lv;C.done=true;const t=autoText(C,lv);C.dc=t.dc;C.next=t.next;C.auto=t;}
-function answer(v){const F=flow(C.path,C.easy);if(F.lv||!C.self||C.done)return;C.path=[...C.path,[F.step,v]];C.qi=0;C.ans=false;if(v==='X')C.showWhy=true;else C.showWhy=false;const n=flow(C.path,C.easy);if(n.lv)finish(n.lv);render();}
+function answer(v){const F=flow(C.path,C.self);if(F.lv||!C.self||C.done)return;C.path=[...C.path,[F.step,v]];C.qi=0;C.ans=false;if(v==='X')C.showWhy=true;else C.showWhy=false;const n=flow(C.path,C.self);if(n.lv)finish(n.lv);render();}
 /* 결과 화면에서 왼쪽(계획·단원)을 바꾸면, 손대지 않은 자동 문장만 다시 씀 */
 function reAuto(){if(!C.done||!C.auto)return;const t=autoText(C,C.lv);if(C.dc===C.auto.dc)C.dc=t.dc;if(C.next===C.auto.next)C.next=t.next;C.auto=t;}
 function saveCheck(next){sync2C();const re=makeRe(C,C.lv,V.d),old=rowsOf(V.d,V.sid).find(r=>r.ck&&r.ck.id===C.id);
