@@ -61,6 +61,12 @@ tr.k{cursor:pointer}tr.k:hover{background:#f6f9fc}
 .glist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .glist button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:3px;font:inherit;color:inherit;cursor:pointer}.glist button:hover{border-color:var(--blue)}
 .gbox a.b{text-decoration:none;display:inline-block;color:var(--ink)}.gbox a.b.p{color:#fff}
+.ask{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}.ask.o{border-color:#1b7f3b}.ask.n{border-color:#c0261c}
+.aq{display:flex;gap:10px;font-size:20px;font-weight:800;line-height:1.45}.aq .no{color:var(--blue)}.aa{margin:8px 0 0;line-height:1.6;color:#33415a}.aa b{color:#1b7f3b;margin-right:4px}
+.am{margin-top:12px}.am .o,.am .n{min-width:104px;padding:11px 14px;border-radius:10px;background:#fff;font-size:17px;font-weight:800;cursor:pointer}.am .o{border:2px solid #1b7f3b;color:#1b7f3b}.am .n{border:2px solid #c0261c;color:#c0261c}.am .o[aria-pressed=true]{background:#1b7f3b;color:#fff}.am .n[aria-pressed=true]{background:#c0261c;color:#fff}
+.help{background:#fff6f4;border-radius:8px;padding:10px 12px;margin-top:12px;line-height:1.6}.help .b{margin-top:8px}
+.know{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.know>div{border-radius:12px;padding:12px 14px}.know .o{background:#eef8f1}.know .n{background:#fff1ef}.know .o>b{color:#1b7f3b}.know .n>b{color:#c0261c}.know ul{margin:6px 0 0;padding-left:1.2em}.know li{margin:6px 0;line-height:1.5}
+@media(max-width:560px){.know{grid-template-columns:1fr}}
 .gcardx{border:1.5px solid var(--blue);border-radius:12px;padding:13px 15px;margin-top:14px}.gcardx h3{font-size:18px;margin:2px 0 0}
 .gst{margin:10px 0 0;padding-left:1.4em;line-height:1.55}.gst li{margin:5px 0}.gst li::marker{font-weight:800;color:var(--blue)}
 .gex{background:var(--soft);border-radius:8px;padding:9px 12px;margin-top:10px;line-height:1.6;font-size:15px}.gex>b:first-child{color:var(--blue);margin-right:4px}
@@ -182,6 +188,7 @@ const PING_G={num:'주어진 것은? → 구하는 것은? → 둘을 잇는 개
 /* 화면 없이 도는 계산 (test.cjs가 같이 씀) */
 const DOW='월화수목금토일';
 const SUBJ=['국어','영어','수학','과학','사회','역사','한국사','기타'];
+const LVQ={S:'세 질문에 모두 답함',A:'거의 다 앎',B:'한 가지를 모름',C:'모르는 것이 더 많음',F:'개념부터 다시'};
 const LVT={S:'응용 질문까지 스스로 답함',A:'힌트를 듣고 스스로 답함',B:'책을 본 뒤 다시 설명함',C:'원리 설명이 아직 어려움',F:'개념부터 다시'};
 const ymd=(d=new Date())=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const addD=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return ymd(x);};
@@ -265,36 +272,14 @@ function questions(step,c){const G=grpOf(c.subj),P=PERIOD[c.mode]||PERIOD['학�
   if(c.mode!=='학기 중')L.push({...fill(PERIOD['학기 중'][f][G]),k:'기본'});}
  return L;}
 function josa(w,j){const c=w.charCodeAt(w.length-1),b=c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:/[013678LMNR]$/i.test(w),P=[['은','는'],['이','가'],['을','를'],['과','와']].find(p=>p.includes(j));return P?P[b?0:1]:j;}
-/* 질문 흐름 (본사 D-map): 끝나면 {lv} */
-/* 질문 흐름 v12: 학생이 고른 3갈래(설명할 수 있어요 / 반반이에요 / 잘 모르겠어요)마다 시작 단계·분기·등급이 다름 (끝나면 {lv}, 진행 중이면 {step}) */
-const SELF_MODE={'설명할 수 있어요':'sure','반반이에요':'half','잘 모르겠어요':'base'};
-function flow(path,self){const md=SELF_MODE[self]||'half';let s=md==='sure'?'goal':md==='base'?'ping':'term',x='';
- for(const [,r] of path){const o=r==='O';
-  if(md==='sure'){
-   if(s==='goal'){if(o)s='apply';else{s='ping';x='gx';}}
-   else if(s==='apply'){if(o)return {lv:'S'};s='ping';x='ax';}
-   else if(s==='ping'){if(x==='gx'){if(o)s='term';else{s='show';x='sF';}}else{if(o)return {lv:'A'};s='show';x='sB';}}
-   else if(s==='term')return {lv:o?'B':'C'};
-   else if(s==='show')return {lv:x==='sF'?(o?'C':'F'):(o?'B':'C')};
-  }else if(md==='half'){
-   if(s==='term'){if(o)s='goal';else{s='ping';x='tx';}}
-   else if(s==='goal'){if(x==='txp')return {lv:o?'A':'B'};if(o)s='apply';else{s='ping';x='gx';}}
-   else if(s==='apply'){if(o)return {lv:'S'};s='ping';x='ax';}
-   else if(s==='ping'){if(x==='tx'){if(o){s='goal';x='txp';}else{s='show';x='sF';}}else{if(o)return {lv:'A'};s='show';x='sB';}}
-   else if(s==='show')return {lv:x==='sF'?(o?'C':'F'):(o?'B':'C')};
-  }else{
-   if(s==='ping'){if(o){s='term';x='';}else{s='show';x='sF';}}
-   else if(s==='term'){if(o){s='goal';x='tg';}else{s='show';x='sB';}}
-   else if(s==='goal')return {lv:o?'A':'B'};
-   else if(s==='show')return {lv:x==='sF'?(o?'C':'F'):(o?'B':'C')};
-  }
- }
- return {step:s};}
 const STEPN={goal:'핵심 설명',term:'용어',apply:'응용',ping:'힌트 질문',show:'책 보고 다시'};
 const gapOf=(self,lv)=>self==='설명할 수 있어요'&&'BCF'.includes(lv)?'over':self==='잘 모르겠어요'&&'SA'.includes(lv)?'under':'';
 function autoText(c,lv){const u=[c.unit||c.book].filter(Boolean).join(' '),pre=u?u+' — ':'',P=c.path||[],ok=st=>P.some(p=>p[0]===st&&p[1]==='O'),no=st=>P.some(p=>p[0]===st&&p[1]==='X');
  let t='',n='';
  if(!lv){t=c.plan==='미완'?'계획한 분량을 마치지 못해 설명 점검은 다음 시간으로 미룸.':'';n='남은 분량 먼저 하기';}
+ else if(c.self==='선생님 질문'&&P.length){const NM={term:'용어',goal:'핵심 설명',apply:'문제에 적용하기'},o=P.filter(p=>p[1]==='O').map(p=>NM[p[0]]),x=P.filter(p=>p[1]==='X').map(p=>NM[p[0]]+((c.help||{})[p[0]]?'(설명을 듣고 다시 말함)':'')),g=gapOf(c.guess,lv);
+  t=(o.length?'스스로 답한 것: '+o.join(', ')+'. ':'')+(x.length?'막힌 것: '+x.join(', ')+'.':'막힌 것 없음.');if(g==='over')t+=' 안다고 느꼈던 부분을 말로 설명해 보며 빈 곳을 찾음.';if(g==='under')t+=' 자신 없다고 했지만 실제로는 잘 알고 있었음.';
+  n=x.length?(c.unit||'오늘 내용')+' '+P.filter(p=>p[1]==='X').map(p=>NM[p[0]]).join(', ')+' 다시 보고, 다음 시간에 책 없이 설명하기':'다음 분량으로 넘어가기';if(c.plan&&c.plan!=='완료')n='남은 분량 먼저 하기, '+n;}
  else{const baseM=c.self==='잘 모르겠어요',goalO=ok('goal'),termX=no('term'),showO=ok('show'),anyX=no('goal')||no('term')||no('apply')||no('ping');
   if(c.self==='설명할 수 있어요'){
    if(lv==='S')t='책을 덮고 핵심 내용을 스스로 설명하고, 이어진 응용 질문에도 답함.';
@@ -317,7 +302,7 @@ function autoText(c,lv){const u=[c.unit||c.book].filter(Boolean).join(' '),pre=u
    t={S:'책을 덮고 핵심 내용을 스스로 설명하고, 이어진 응용 질문에도 답함.',A:anyX?'책을 덮고 설명하다 한 번 막혔으나, 힌트를 듣고 스스로 답을 찾아 설명을 마침.':'쉬운 힌트로 시작해 스스로 개념과 핵심 설명을 마침.',B:'설명이 중간에 막혀 교재를 함께 본 뒤 자기 말로 다시 설명함.',
     C:goalO?'기본 개념은 설명하지만 문제에 적용해 설명하는 것은 아직 어려움.':termX?'용어의 뜻부터 다시 확인이 필요한 단계라, 교재를 보며 개념을 처음부터 잡기로 함.':showO?'쉬운 힌트 질문에서 막혀 교재를 본 뒤 자기 말로 다시 설명하는 데까지는 감.':'용어의 뜻은 알고 있으나 원리를 설명하는 것은 아직 어려움.',F:'아직 책 없이 설명하기 어려워 개념부터 다시 공부하기로 함.'}[lv];
   }
-  const g=gapOf(c.self,lv);if(g==='over')t+=' 안다고 느꼈던 부분을 말로 설명해 보며 빈 곳을 찾음.';if(g==='under')t+=' 자신 없다고 했지만 실제로는 잘 알고 있었음.';
+  const g=gapOf(c.guess||c.self,lv);if(g==='over')t+=' 안다고 느꼈던 부분을 말로 설명해 보며 빈 곳을 찾음.';if(g==='under')t+=' 자신 없다고 했지만 실제로는 잘 알고 있었음.';
   const w=c.unit||'오늘 내용';
   if(c.self==='설명할 수 있어요')n='SA'.includes(lv)?(lv==='A'?'막혔던 부분 한 번 더 말로 설명 + ':'')+w+' 비슷한 문제 섞어서 풀기':w+(lv==='C'?' 개념부터 다시 보고':lv==='F'?' 개념을 처음부터 다시 공부하고':'')+' 안다고 생각했지만 막힌 곳 정리 + 3일 뒤 책 없이 다시 설명하기';
   else if(c.self==='반반이에요')n=w+' 헷갈린 개념은 교재·정답과 바로 비교하고, 틀린 문제 정리 + 기본 유사문제';
@@ -380,7 +365,7 @@ function fsrsPrev(c,d){
 function fsrsFor(c,lv,d){if(!lv)return null;return fsrsApply(fsrsPrev(c,d),lv,d);}
 const dueText=(due,base)=>{const n=diffD(base||ymd(),due);return n<=0?'오늘':n===1?'내일':n+'일 뒤';};
 /* 다시 묻기: 가장 먼저 막힌 질문을 남김 (FSRS 상태 포함) */
-function makeRe(c,lv,d){const f=c.path.find(p=>p[1]==='X');if(!f||!lv||lv==='S')return null;const q=c.asked[f[0]];if(!q)return null;const fs=fsrsFor(c,lv,d)||fsrsApply(null,lv,d);
+function makeRe(c,lv,d){const f=c.path.find(p=>p[1]==='X');if(!f||!lv||lv==='S')return null;let q=c.asked[f[0]];if(!q)return null;if(c.self==='선생님 질문'){const X=c.path.filter(p=>p[1]==='X'&&c.asked[p[0]]).map(p=>c.asked[p[0]]);if(X.length>1)q={q:X.map((x,i)=>(i+1)+') '+x.q).join(' '),a:X.map((x,i)=>(i+1)+') '+x.a).join(' ')};}const fs=fsrsFor(c,lv,d)||fsrsApply(null,lv,d);
  return {q:q.q,a:q.a||'',due:fs.due,st:0,lv,fsrs:fs};}
 function reNext(re,ok,d){if(!re)return null;const fs=fsrsApply(re.fsrs||null,ok?'B':'F',d);if(!fs)return {...re,due:addD(d,1),st:0};return {...re,due:fs.due,st:ok?1:0,fsrs:fs};}
 function reList(D,sid,d){const L=[];Object.keys(D.logs||{}).forEach(k=>{if(k>d)return;const l=D.logs[k][sid];((l&&l.rows)||[]).forEach(r=>{if(r.ck&&r.ck.re)L.push({d:k,subj:r.subj,unit:r.unit||r.book||'',cid:r.ck.id,re:r.ck.re});});});
@@ -411,7 +396,7 @@ function lostOp(D,op){const L=((D.logs||{})[op.d]||{})[op.sid]||{},R=L.rows||[];
  if(op.t==='row')return !R.some(r=>r.ck&&r.ck.id===op.row.ck.id);if(op.t==='out')return !L.out||L.out.at<op.out.at;
  const r=R.find(r=>r.ck&&r.ck.id===op.cid);return !!r&&!(r.ck.rl||[]).some(x=>x[0]===op.log[0]&&x[1]===op.log[1]);}
 function stats(D,sid,from,to){const o={days:0,n:0,sa:0,sure:0,over:0,rows:[]};Object.keys(D.logs||{}).filter(k=>k>=from&&k<=to).sort().forEach(k=>{const R=(((D.logs[k]||{})[sid]||{}).rows||[]).filter(r=>r.lv);if(R.length)o.days++;
- R.forEach(r=>{o.n++;if('SA'.includes(r.lv))o.sa++;if(r.ck&&r.ck.self==='설명할 수 있어요'){o.sure++;if('BCF'.includes(r.lv))o.over++;}o.rows.push({d:k,...r});});});return o;}
+ R.forEach(r=>{o.n++;if('SA'.includes(r.lv))o.sa++;if(r.ck&&(r.ck.gs||r.ck.self)==='설명할 수 있어요'){o.sure++;if('BCF'.includes(r.lv))o.over++;}o.rows.push({d:k,...r});});});return o;}
 
 </script>
 <script>
@@ -788,7 +773,7 @@ function vToday(){const S=studs();if(!S.length)return '<div class="one"><div cla
  if(re.length)h+=`<div class="card"><h3>먼저, 지난번에 막힌 것 다시 묻기</h3>${re.slice(0,3).map((x,i)=>`<div class="item"><div class="x"><span class="note">${md(x.d)} ${esc(x.subj)} ${esc(x.unit)}</span><br><b>${fmtMath(x.re.q)}</b>${V.ra===x.cid?`<div class="ans" style="margin:8px 0 0"><b>들어야 할 답</b>${fmtMath(x.re.a)}</div>`:''}</div>
    <button class="b s t" data-a="rans" data-v="${x.cid}">${V.ra===x.cid?'답 가리기':'답 보기'}</button><button class="b s" data-a="reO" data-v="${x.cid}" data-d="${x.d}">이제 설명함</button><button class="b s" data-a="reX" data-v="${x.cid}" data-d="${x.d}">아직 막힘</button></div>`).join('')}${re.length>3?`<p class="note" style="margin:6px 0 0">${re.length-3}개는 다음 시간에 묻습니다.</p>`:''}</div>`;
  h+=`<div class="card"><h3>오늘 공부한 것</h3>`;
- h+=R.map((r,i)=>{const g=r.ck?gapOf(r.ck.self,r.lv):'';return `<div class="item"><span class="lv ${r.lv||''}">${r.lv||'–'}</span><div class="x"><b>${esc(r.subj||'과목 없음')}</b> ${esc([r.book,r.unit].filter(Boolean).join(' · '))}<div class="note">${r.lv?LVT[r.lv]||'':'점검 전'}${r.plan?' · 계획 '+r.plan:''}${r.ck&&r.ck.whyB?' · 막힌 이유: '+esc(r.ck.whyB):''}</div></div>${g==='over'?'<span class="pill w">안다고 했지만 막힘</span>':g==='under'?'<span class="pill ok">생각보다 잘 앎</span>':''}<button class="b s" data-a="edit" data-v="${i}">${r.ck?'다시 보기':'질문하기'}</button></div>`;}).join('');
+ h+=R.map((r,i)=>{const g=r.ck?gapOf(r.ck.gs||r.ck.self,r.lv):'';return `<div class="item"><span class="lv ${r.lv||''}">${r.lv||'–'}</span><div class="x"><b>${esc(r.subj||'과목 없음')}</b> ${esc([r.book,r.unit].filter(Boolean).join(' · '))}<div class="note">${r.lv?(r.ck&&r.ck.self==='선생님 질문'?LVQ:LVT)[r.lv]||'':'점검 전'}${r.plan?' · 계획 '+r.plan:''}${r.ck&&r.ck.whyB?' · 막힌 이유: '+esc(r.ck.whyB):''}</div></div>${g==='over'?'<span class="pill w">안다고 했지만 막힘</span>':g==='under'?'<span class="pill ok">생각보다 잘 앎</span>':''}<button class="b s" data-a="edit" data-v="${i}">${r.ck?'다시 보기':'질문하기'}</button></div>`;}).join('');
  h+=cand.map((c,i)=>{const n=lastNext(D,s.id,c.subj,V.d);return `<div class="item"><span class="lv">–</span><div class="x"><b>${esc(c.subj)}</b> ${esc([c.book,c.unit].filter(Boolean).join(' · '))} <span class="pill">${c.src}${c.time?' '+esc(c.time):''}</span>${c.plan?`<span class="pill ${c.plan==='완료'?'ok':'w'}">${esc(c.plan)}</span>`:''}${c.self?`<div class="note">학생 생각: ${esc(c.self)}${c.say?` · “${esc(c.say)}”`:''}</div>`:''}${n?`<div class="note">지난번 다음 할 일: ${esc(n.next)}</div>`:''}</div><button class="b p" data-a="start" data-v="${i}">질문하기</button></div>`;}).join('');
  if(!R.length&&!cand.length)h+='<p class="note">오늘 계획이 아직 없습니다. 공부한 과목을 눌러 시작하세요.</p>';
  h+=`<div class="item"><span class="note">과목 추가</span><div class="seg">${SUBJ.map(x=>`<button data-a="add" data-v="${x}">${x}</button>`).join('')}</div></div></div>`;
@@ -804,7 +789,7 @@ function vOut(s,L,R,cand){const ph=phOf((R.length?R[R.length-1].subj:(cand[0]&&c
   <div class="row">${['통과','과제 있음','보충 후 하원'].map(x=>`<button class="b ${L.out?(L.out.r===x?'p':''):o.r===x?'p':''}" data-a="outr" data-v="${x}" ${R.length?'':'disabled'}>${x}</button>`).join('')}<span class="note">${L.out?`${esc(L.out.t||'')} 확인함`:''}</span><span class="sp"></span><button class="b" data-a="nextS">다음 학생</button></div></div>`;}
 /* ── 질문 화면 ── */
 function openCheck(o){const s=stu(V.sid),k=o.ck||{};const c=C={id:k.id||uid(),src:k.src||o.key||'',orig:o.orig||null,subj:o.subj||'',book:o.book||'',unit:o.unit||'',champ:o.champ||'',plan:o.plan||'',why:k.why||'',chk:k.chk||[],
-  self:k.self||'',guess:k.self?'':o.self||'',say:o.say||'',path:k.path||[],asked:k.asked||{},mode:k.mode||modeOf(s).m,easy:k.easy??easyStart(D,s.id,o.subj,V.d),qi:0,ans:false,whyB:k.whyB||'',uid:k.unit||'',done:!!o.ck,lv:o.lv||'',dc:o.dc||'',next:o.next||'',guide:k.guide||null,at:Date.now()};
+  self:k.self||'',guess:k.gs||(k.self?'':o.self||''),say:o.say||'',path:k.path||[],asked:k.asked||{},mode:k.mode||modeOf(s).m,easy:k.easy??easyStart(D,s.id,o.subj,V.d),qi:0,ans:false,whyB:k.whyB||'',uid:k.unit||'',done:!!o.ck,lv:o.lv||'',dc:o.dc||'',next:o.next||'',guide:k.guide||null,help:k.help||{},qx:{},at:Date.now()};
  /* 계획표에서 단원 이름이 교재 칸에 들어온 경우(예: 영어 '관계대명사') 단원 칸으로 옮긴다 */
  if(!String(c.unit||'').trim()&&String(c.book||'').trim()){const gr0=gradeOf(s.grade),r0=matchUnits(c.subj,c.book,gr0,'');if(r0.list.length&&r0.conf&&r0.list[0].g===gr0){c.unit=unitName(r0.list[0]);c.book='';}}
  V.needUnit=false;V.uf='';V.pick=false;V.moved=false;V.more=undefined;V.inpOpen=undefined;V.noSync=true;pickUnit();render();scrollTo(0,0);}
@@ -826,8 +811,8 @@ function vUnit(allU,g,uq,noUnit){if(!V.pick&&!noUnit)return `<div class="ulink">
  return `<div>${noUnit?`<div class="note" id="cunote" style="color:var(--warn);margin-bottom:6px">${C.otherGrade?`${esc(g)} 단원 목록에 없습니다. 비슷한 단원: <b>${esc(C.otherTop||'')}</b>`:'맞는 단원을 찾지 못했습니다. 아래에서 골라 주세요.'}</div>`:''}<input id="cuf" type="search" value="${esc(V.uf||'')}" placeholder="단원 검색" aria-label="단원 검색" style="width:100%"><select id="cq" aria-label="질문을 가져올 단원" style="width:100%;margin-top:6px">${unitHeadOpt()}${unitOptsHTML(allU,g,V.uf)}</select></div>`;}
 /* 질문에 답하기 시작한 단원과 지금 단원이 같은지 (쪽수만 바뀐 것은 같은 단원) */
 function unitSig(){return C.subj+'|'+(C.unitQ?unitKey(C.unitQ):norm(String(C.unit||'').replace(/\s*[Pp]\.?\s*\d.*$/,'')));}
-function unitMoved(){V.moved=false;if(C.done||!C.path.length||!C.qk||C.qk===unitSig())return;C.path=[];C.asked={};C.self='';C.qk='';C.qi=0;C.ans=false;C.whyB='';V.moved=true;}
-function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),F=flow(C.path,C.self),P=PERIOD[C.mode],ph=phOf(C.subj),lvl=g[0]||'중',bk=[...new Set(Object.values(D.logs).flatMap(x=>((x[s.id]||{}).rows||[]).map(r=>r.book)).filter(Boolean))].slice(-30);
+function unitMoved(){V.moved=false;if(C.done||!C.path.length||!C.qk||C.qk===unitSig())return;C.path=[];C.asked={};C.self='';C.qk='';C.help={};C.qx={};C.whyB='';V.moved=true;}
+function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),P=PERIOD[C.mode],ph=phOf(C.subj),lvl=g[0]||'중',bk=[...new Set(Object.values(D.logs).flatMap(x=>((x[s.id]||{}).rows||[]).map(r=>r.book)).filter(Boolean))].slice(-30);
  const allU=findUnits(C.subj,'',g,true);
  const inQ=!!(C.self||C.done),mob=!!(window.matchMedia&&window.matchMedia('(max-width:860px)').matches),openInp=inQ&&(mob?!!V.inpOpen:V.inpOpen!==false);
  const uq=String(C.unit||'').trim(),noUnit=!!uq&&!C.unitQ&&C.uid!=='-';
@@ -844,29 +829,15 @@ function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),F=flow(C.path,C.self),P=
  if(inQ)h+=`</details>`;
  h+=`</div><div class="card" style="min-height:420px">`;
  if(C.done)h+=vResult();
- else if(!C.self)h+=`${V.moved?'<div class="gap" id="moved" style="margin-top:0">단원이 바뀌어 처음부터 다시 묻습니다.</div>':''}<h3>책을 덮고, 학생이 고릅니다</h3><div class="q">${C.unit?`‘${esc(C.unit.replace(/\s*[Pp]\.?\s*\d.*$/,''))}’, `:'오늘 공부한 내용, '}책 없이 설명할 수 있어?</div>${C.guess?`<p class="note">플래너에는 ‘${esc(C.guess)}’라고 적었습니다.${C.say?` “${esc(C.say)}”`:''}</p>`:''}
-   ${V.needUnit&&!uq?`<div class="gap" id="unitneed" role="alert"><b>단원을 먼저 적거나 골라 주세요.</b> 교재 이름만으로는 질문할 수 없습니다.</div>`:''}
-   <div class="self">${['설명할 수 있어요','반반이에요','잘 모르겠어요'].map(x=>`<button data-a="self" data-v="${x}"><b>${x}</b></button>`).join('')}</div>
-   <p class="note" style="margin-top:18px">맞고 틀림은 말하지 말고 바로 질문으로 넘어가세요.</p><p><button class="b t" data-a="skip">오늘은 묻지 않고 기록만 남기기</button></p>`;
- else{const st=F.step,c=C;let q;
-  if(st==='ping'||st==='show'){const u=C.unitQ,G=grpOf(C.subj);const xs=C.path.filter(p=>p[1]==='X'),mainX=xs.filter(p=>p[0]!=='ping'&&p[0]!=='show').pop(),last=st==='show'?(mainX||xs[xs.length-1]):xs[xs.length-1],lq=last&&C.asked[last[0]]||{};
-   q=st==='ping'?{q:u&&(!lq.q||[u.gq,u.tq,u.aq].includes(lq.q))?u.p:PING_G[G],a:'정답을 알려 주지 말고 쉬운 질문부터 한 단계씩. 스스로 답에 닿으면, 처음 질문에 다시 답하게 하세요.',k:'힌트 질문',re:lq.q,ra:lq.a}:{q:'책에서 그 부분을 찾아 읽고, 다시 덮은 다음 네 말로 설명해 볼까?',a:lq.a||'교재 설명과 비교',k:'책 보고 다시',re:lq.q};if(st==='ping')C.asked.ping={q:q.q,a:q.a};}
-  else{const L=questions(st,C);q=L[C.qi%L.length];C.asked[st]={q:q.q,a:q.a};q.more=L.length>1;}
-  const seq=['goal','term','apply','ping','show'];
-  h+=`<div class="steps">${C.path.map(p=>`<span class="${p[1]==='O'?'o':'n'}">${STEPN[p[0]]} ${p[1]==='O'?'설명함':'막힘'}</span>`).join('')}<span class="c">${STEPN[st]}</span></div>
-   ${st==='ping'||st==='show'?'':`<div class="row"><span class="pill bl">${esc(q.k===C.mode?'공통 질문':q.k)}</span>${q.more?'<button class="b s t" data-a="moreq">다른 질문</button>':''}</div>`}
-   <div class="q">${fmtMath(q.q,1)}</div>${q.re?`<p class="note">처음 질문: ${fmtMath(q.re)}</p>`:''}
-   ${C.ans?`<div class="ans"><b>${st==='ping'?'이렇게 도와주세요':'들어야 할 답'}</b>${fmtMath(q.a,1)}${q.ra?`<br><b style="margin-top:6px">처음 질문의 답</b>${fmtMath(q.ra,1)}`:''}</div>`:''}
-   <button class="b s" data-a="ans">${C.ans?'답 가리기':st==='ping'?'돕는 방법 보기':'들어야 할 답 보기'} <span class="note kb">스페이스</span></button>
-   <div class="big"><button class="o" data-a="r" data-v="O">${st==='ping'?'힌트 듣고 스스로 답함':st==='show'?'다시 설명함':'스스로 설명함'}</button><button class="n" data-a="r" data-v="X">${st==='ping'||st==='show'?'아직 막힘':'막힘 · 틀림'}</button></div>
-   <div class="row" style="margin-top:14px"><button class="b s t" data-a="undo">한 단계 뒤로</button><span class="sp"></span><span class="note kb">숫자 1 설명함, 2 막힘</span></div>`;}
+ else h+=vAsk(uq);
  return h+'</div></div>';}
 
 function leftAfter(){const R=rowsOf(V.d,V.sid),cand=candidates(D,V.sid,V.d,PLAN[V.sid]);
  const cs=cand.filter(c=>!((C.src&&c.key===C.src)||(c.subj===C.subj&&(!c.book||!C.book||norm(c.book)===norm(C.book)))));
  const rs=R.filter(r=>!r.lv&&!(r.ck&&r.ck.id)&&!(C.orig&&(r.subj||'')===C.orig.subj&&(r.book||'')===C.orig.book&&(r.unit||'')===C.orig.unit));
  return {cand:cs,rows:rs,n:cs.length+rs.length,subj:[...new Set([...cs.map(x=>x.subj||'기타'),...rs.map(x=>x.subj||'기타')])]};}
-function vResult(){const g=gapOf(C.self,C.lv),la=leftAfter(),more=la.n>0;return `<h3>점검 결과</h3>${C.path.length&&C.qk&&C.qk!==unitSig()?'<div class="gap" id="unitchg"><b>단원이 바뀌었습니다.</b> 이 등급은 바꾸기 전 단원의 결과입니다. 새 단원은 ‘처음부터 다시 묻기’를 눌러 주세요.</div>':''}<div class="row">${['S','A','B','C','F'].map(l=>`<button class="b" style="padding:4px 6px;${C.lv===l?'border:3px solid var(--blue)':''}" data-a="lv" data-v="${l}" aria-label="이해도 ${l}" aria-pressed="${C.lv===l}"><span class="lv ${l}">${l}</span></button>`).join('')}<b>${C.lv?LVT[C.lv]:'이해도 없이 기록'}</b></div>
+function vResult(){const g=gapOf(C.guess||C.self,C.lv),la=leftAfter(),more=la.n>0;return `<h3>점검 결과</h3>${C.path.length&&C.qk&&C.qk!==unitSig()?'<div class="gap" id="unitchg"><b>단원이 바뀌었습니다.</b> 이 등급은 바꾸기 전 단원의 결과입니다. 새 단원은 ‘처음부터 다시 묻기’를 눌러 주세요.</div>':''}<div class="row">${['S','A','B','C','F'].map(l=>`<button class="b" style="padding:4px 6px;${C.lv===l?'border:3px solid var(--blue)':''}" data-a="lv" data-v="${l}" aria-label="이해도 ${l}" aria-pressed="${C.lv===l}"><span class="lv ${l}">${l}</span></button>`).join('')}<b>${C.lv?(C.self===TQ?LVQ:LVT)[C.lv]:'이해도 없이 기록'}</b></div>
+ ${knowHTML()}
  ${C.lv&&C.path.length&&!C.unitQ?'<p class="note" id="common">단원 질문이 없어 공통 질문으로 점검했습니다. 교재와 비교해 등급을 확인해 주세요.</p>':''}
  ${g==='over'?'<div class="gap"><b>안다고 했지만 설명에서 막혔습니다.</b><br>학생에게 이렇게 말해 주세요. “읽을 때 아는 느낌과, 덮고 설명하는 건 달라. 오늘 그걸 찾은 거야.”</div>':g==='under'?'<div class="gap g"><b>자신 없다고 했지만 잘 설명했습니다.</b><br>학생에게 이렇게 말해 주세요. “네가 생각한 것보다 잘 알고 있어. 방금 책 없이 설명했잖아.”</div>':''}
  ${C.whyB||C.path.some(p=>p[1]==='X')?whyChips():''}
@@ -877,11 +848,29 @@ function vResult(){const g=gapOf(C.self,C.lv),la=leftAfter(),more=la.n>0;return 
  ${more?`<p class="note" id="leftnote" style="margin-top:10px">이 학생에게 남은 과목: <b>${esc(la.subj.join(', '))}</b></p>`:''}
  <div class="row" style="margin-top:14px"><button class="b" style="padding:12px 22px" data-a="save">저장</button><button class="b p" style="padding:12px 22px" data-a="savenext">${more?'저장하고 다음 과목 →':'저장하고 다음 학생 →'}</button><button class="b t" data-a="redo">처음부터 다시 묻기</button></div>`;}
 function finish(lv){C.lv=lv;C.done=true;const t=autoText(C,lv);C.dc=t.dc;C.next=t.next;C.auto=t;}
-function answer(v){const F=flow(C.path,C.self);if(F.lv||!C.self||C.done)return;if(!C.path.length)C.qk=unitSig();C.path=[...C.path,[F.step,v]];C.qi=0;C.ans=false;const n=flow(C.path,C.self);if(n.lv)finish(n.lv);render();}
+/* 질문 화면: 선생님이 학생 책을 보며 묻고, 질문마다 안다/모른다만 누른다 */
+const QSTEP=['term','goal','apply'],TQ='선생님 질문';
+const markOf=st=>{const p=C.path.find(p=>p[0]===st);return p?p[1]:'';};
+function askOf(st){const L=questions(st,C).slice().sort((a,b)=>(a.k===C.mode||a.k==='기본'?1:0)-(b.k===C.mode||b.k==='기본'?1:0));C.qx=C.qx||{};const q=L[(C.qx[st]||0)%L.length];return {...q,more:L.length>1};}
+function vAsk(uq){let h=V.moved?'<div class="gap" id="moved" style="margin-top:0">단원이 바뀌어 처음부터 다시 묻습니다.</div>':'';
+ if(!uq)return h+`<div class="q" style="margin-top:4px">학생 책을 펴고, 오늘 공부한 단원을 골라 주세요</div><p class="note">단원을 고르면 물어볼 질문과 답이 여기에 나옵니다.</p><p><button class="b p" data-a="pickU">단원 고르기</button></p><p><button class="b t" data-a="skip">오늘은 묻지 않고 기록만 남기기</button></p>`;
+ const n=QSTEP.filter(markOf).length;let hint=false;
+ h+=`<div class="row"><h2 style="font-size:24px">${esc(uq.replace(/\s*[Pp]\.?\s*\d.*$/,'')||uq)}</h2><span class="sp"></span><button class="b s t" data-a="ans">${V.hideAns?'답 보기':'답 가리기'}</button></div>
+ ${C.guess?`<p class="note" style="margin:4px 0 0">학생이 플래너에 적은 생각: ${esc(C.guess)}${C.say?` · “${esc(C.say)}”`:''}</p>`:''}
+ ${C.unitQ?'':'<p class="note" style="margin:4px 0 0">이 단원 질문이 아직 없어 공통 질문으로 묻습니다. 학생 책과 비교하며 들어 주세요.</p>'}`;
+ QSTEP.forEach((st,i)=>{const q=askOf(st),m=markOf(st),hp=(C.help||{})[st];let tip='';if(m==='X'){const p=!hint&&C.unitQ&&C.unitQ.p;hint=true;
+   tip=`<div class="help"><b>이렇게 도와주세요</b>${p?`<div>쉬운 질문부터: “${fmtMath(p)}”</div>`:''}<div>답을 짚어 준 다음, 학생이 자기 말로 다시 말하게 하세요.</div><button class="b s${hp?' p':''}" data-a="helped" data-v="${st}" aria-pressed="${!!hp}">${hp?'✓ ':''}알려 주니 다시 설명함</button></div>`;}
+  h+=`<div class="ask ${m==='O'?'o':m==='X'?'n':''}" data-st="${st}"><div class="aq"><span class="no">${i+1}</span><div>${fmtMath(q.q,1)}</div></div>${V.hideAns?'':`<div class="aa"><b>답</b> ${fmtMath(q.a,1)}</div>`}
+  <div class="row am"><button class="o" data-a="mark" data-v="${st}:O" aria-pressed="${m==='O'}">안다</button><button class="n" data-a="mark" data-v="${st}:X" aria-pressed="${m==='X'}">모른다</button>${q.more?`<button class="b s t" data-a="moreq" data-v="${st}">다른 질문</button>`:''}</div>${tip}</div>`;});
+ return h+`<div class="row" style="margin-top:16px"><button class="b p" style="padding:12px 24px" data-a="fin"${n?'':' disabled'}>결과 보기</button><span class="note">${n?`3개 가운데 ${n}개 물어봄`:'물어본 질문에 안다, 모른다를 눌러 주세요'}</span><span class="sp"></span><button class="b s t" data-a="skip">기록만 남기기</button></div>`;}
+function setMark(st,v){if(!C||C.done)return;if(!C.path.length)C.qk=unitSig();const cur=markOf(st),q=askOf(st);C.help=C.help||{};delete C.help[st];C.path=C.path.filter(p=>p[0]!==st&&QSTEP.includes(p[0]));if(cur!==v){C.path.push([st,v]);C.asked[st]={q:q.q,a:q.a};}else delete C.asked[st];C.path.sort((a,b)=>QSTEP.indexOf(a[0])-QSTEP.indexOf(b[0]));V.moved=false;}
+function askLv(){const x=C.path.filter(p=>p[1]==='X'),o=C.path.length-x.length,all=x.every(p=>(C.help||{})[p[0]]);if(!x.length)return o===3?'S':'A';if(!o)return all?'C':'F';return x.length===1?(all?'A':'B'):'C';}
+function knowHTML(){if(C.self!==TQ||!C.path.length)return '';const L=v=>C.path.filter(p=>p[1]===v).map(p=>{const q=C.asked[p[0]]||{};return `<li>${fmtMath(q.q||STEPN[p[0]])}${v==='X'?`<div class="note">${fmtMath(q.a||'')}${(C.help||{})[p[0]]?' <b>· 알려 주니 다시 설명함</b>':''}</div>`:''}</li>`;}).join(''),o=L('O'),x=L('X');
+ return `<div class="know"><div class="o"><b>아는 것</b>${o?`<ul>${o}</ul>`:'<p class="note">없음</p>'}</div><div class="n"><b>모르는 것</b>${x?`<ul>${x}</ul>`:'<p class="note">없음</p>'}</div></div>`;}
 /* 결과 화면에서 왼쪽(계획·단원)을 바꾸면, 손대지 않은 자동 문장만 다시 씀 */
 function reAuto(){if(!C.done||!C.auto)return;const t=autoText(C,C.lv);if(C.dc===C.auto.dc)C.dc=t.dc;if(C.next===C.auto.next)C.next=t.next;C.auto=t;}
 function saveCheck(next){sync2C();const left=next?leftAfter():null;const re=makeRe(C,C.lv,V.d),old=rowsOf(V.d,V.sid).find(r=>r.ck&&r.ck.id===C.id);
- const ck={id:C.id,src:C.src,self:C.self,path:C.path,asked:C.asked,mode:C.mode,easy:C.easy,chk:C.chk,why:C.plan==='완료'?'':C.why,unit:C.unitQ?C.unitQ.s+C.unitQ.g+C.unitQ.u:C.uid,at:hm(),re,rl:(old&&old.ck.rl)||[],whyB:C.whyB||''};const fsr=fsrsFor(C,C.lv,V.d);if(fsr)ck.fsrs=fsr;if(C.guide)ck.guide=C.guide;
+ const ck={id:C.id,src:C.src,self:C.self,path:C.path,asked:C.asked,mode:C.mode,easy:C.easy,chk:C.chk,why:C.plan==='완료'?'':C.why,unit:C.unitQ?C.unitQ.s+C.unitQ.g+C.unitQ.u:C.uid,at:hm(),re,rl:(old&&old.ck.rl)||[],whyB:C.whyB||''};const fsr=fsrsFor(C,C.lv,V.d);if(fsr)ck.fsrs=fsr;if(C.guide)ck.guide=C.guide;if(C.guess)ck.gs=C.guess;if(C.help&&Object.keys(C.help).length)ck.help=C.help;
  const _cid=C.id,_dk=C._dk||draftKey(C,V.d,V.sid);push({t:'row',d:V.d,sid:V.sid,orig:C.orig,row:{subj:C.subj,book:C.book.trim(),unit:C.unit.trim(),champ:C.champ,plan:C.plan,lv:C.lv,dc:C.dc.trim(),next:C.next.trim(),ck}});draftDel(_dk);draftDelId(_cid);C=null;
  if(next&&left&&left.n>0){const nx=left.cand[0]||left.rows[0];openCheck({...nx,orig:left.cand[0]?undefined:{subj:nx.subj||'',book:nx.book||'',unit:nx.unit||''}});scrollTo(0,0);return;}
  if(next){const S=studs(),i=S.findIndex(x=>x.id===V.sid),r=[...S.slice(i+1),...S.slice(0,i)].filter(x=>x.id!==V.sid),t=r.find(x=>!isCheckedToday(x))||r[0];if(t)V.sid=t.id;V.ra='';}
@@ -1020,15 +1009,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='dropDraft'){draftDel(v);render();}
  else if(a==='set'){const k=b.dataset.k;C[k]=C[k]===v?'':v;if(k==='plan'&&v==='완료')C.why='';reAuto();render();}
  else if(a==='chk'){C.chk=C.chk.includes(v)?C.chk.filter(x=>x!==v):[...C.chk,v];render();}
- else if(a==='self'){if(!String(C.unit||'').trim()){V.needUnit=true;render();const e=$('cu');if(e){try{e.focus();e.scrollIntoView({block:'center'});}catch(_){}}return;}V.needUnit=false;V.moved=false;C.self=v;render();}
+ else if(a==='mark'){setMark(...v.split(':'));render();}else if(a==='helped'){C.help=C.help||{};if(C.help[v])delete C.help[v];else C.help[v]=true;render();}else if(a==='fin'){if(C.path.length){C.self=TQ;finish(askLv());render();scrollTo(0,0);}}
  else if(a==='pickU'){V.pick=true;render();const e=$('cuf');if(e)e.focus();}
  else if(a==='skip'){finish('');render();}
- else if(a==='ans'){C.ans=!C.ans;render();}
- else if(a==='moreq'){C.qi++;C.ans=false;render();}
- else if(a==='r')answer(v);
+ else if(a==='ans'){V.hideAns=!V.hideAns;render();}
+ else if(a==='moreq'){C.qx=C.qx||{};C.qx[v]=(C.qx[v]||0)+1;C.path=C.path.filter(p=>p[0]!==v);delete C.asked[v];delete (C.help||{})[v];render();}
  else if(a==='whyb'){C.whyB=C.whyB===v?'':v;render();}
- else if(a==='undo'){if(C.path.length)C.path=C.path.slice(0,-1);else C.self='';C.ans=false;render();}
- else if(a==='redo'){C.path=[];C.asked={};C.self='';C.done=false;C.lv='';C.whyB='';C.qk='';C.qi=0;C.ans=false;render();}
+
+ else if(a==='redo'){C.path=[];C.asked={};C.self='';C.done=false;C.lv='';C.whyB='';C.qk='';C.help={};C.qx={};render();}
  else if(a==='lv'){C.lv=v;if(!C.auto)C.auto={dc:C.dc,next:C.next};reAuto();render();}
  else if(a==='save')saveCheck();else if(a==='savenext')saveCheck(true);
  else if(a==='print'){GPR='';sync2C();buildPrint();window.print();}
@@ -1049,8 +1037,6 @@ document.addEventListener('change',e=>{if(__inchg)return;__inchg=true;try{const 
  if(C){sync2C();if(i==='cq'){C.uid=v;if(v&&v!=='-'){const u=BANK.find(x=>unitKey(x)===v);if(u){const cur=String(C.unit||'').trim(),pg=(cur.match(/[Pp]\.?\s*\d[\d\s~\-–]*|\d[\d\s~\-–]*쪽/)||[''])[0].trim();if(!C.unitQ||unitKey(C.unitQ)!==v||!cur)C.unit=unitName(u)+(pg?' '+pg:'');}}V.uf='';V.pick=false;V.noSync=true;pickUnit();unitMoved();reAuto();render();}
   if(i==='cu'||i==='cs'||i==='cb'){if(i==='cs'){C.uid='';V.uf='';V.pick=false;}if(C.uid==='-'||!C.uid||i==='cu')C.uid='';pickUnit();unitMoved();reAuto();later();}}}finally{__inchg=false;}});
 document.addEventListener('input',e=>{if(e.target.id==='pall'){V.pall=!!e.target.checked;}else if(e.target.id==='bq'){V.bq=e.target.value;$('bl2').innerHTML=bankList();}else if(e.target.id==='sq'){V.sq=e.target.value;const el=$('slist');if(el)el.innerHTML=stuCards(studs(),V.sid);}else if(e.target.id==='cuf'&&C){V.uf=e.target.value;const sel=$('cq');if(sel){const g2=gradeOf(stu(V.sid).grade),all2=findUnits(C.subj,'',g2,true);sel.innerHTML=unitHeadOpt()+unitOptsHTML(all2,g2,V.uf);}}});
-document.addEventListener('keydown',e=>{if($('gmodal')&&!$('gmodal').hidden)return;if(!C||C.done||typing()||e.ctrlKey||e.metaKey)return;if(!C.self)return;
- if(e.key===' '){e.preventDefault();C.ans=!C.ans;render();}else if(e.key==='1')answer('O');else if(e.key==='2')answer('X');});
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='inpbox')V.inpOpen=e.target.open;else if(e.target&&e.target.id==='morebox')V.more=e.target.open;},true);
 if(window.matchMedia){const mq=window.matchMedia('(max-width:860px)');if(mq.addEventListener)mq.addEventListener('change',()=>{V.inpOpen=undefined;if(C)render();});}
 window.addEventListener('beforeunload',e=>{if((!DEMO&&OPS.some(o=>!o.ok))||(C&&!C.done&&isDirtyC())){e.preventDefault();e.returnValue='';}});
