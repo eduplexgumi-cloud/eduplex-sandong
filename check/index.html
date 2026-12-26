@@ -60,6 +60,7 @@ tr.k{cursor:pointer}tr.k:hover{background:#f6f9fc}
 .gbox h2{font-size:21px;margin:2px 0 0}
 .glist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .glist button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:3px;font:inherit;color:inherit;cursor:pointer}.glist button:hover{border-color:var(--blue)}
+.gbox a.b{text-decoration:none;display:inline-block;color:var(--ink)}.gbox a.b.p{color:#fff}
 .gcardx{border:1.5px solid var(--blue);border-radius:12px;padding:13px 15px;margin-top:14px}.gcardx h3{font-size:18px;margin:2px 0 0}
 .gst{margin:10px 0 0;padding-left:1.4em;line-height:1.55}.gst li{margin:5px 0}.gst li::marker{font-weight:800;color:var(--blue)}
 .gex{background:var(--soft);border-radius:8px;padding:9px 12px;margin-top:10px;line-height:1.6;font-size:15px}.gex>b:first-child{color:var(--blue);margin-right:4px}
@@ -767,7 +768,7 @@ function saveDraft(){if(!C||!isDirtyC())return;const m=draftsMap(),k=draftKey(C,
 function render(){PEND=false;if(C&&!V.noSync)try{sync2C();}catch(e){}V.noSync=false;const f=document.activeElement,k=f&&f!==document.body?(f.id?'#'+f.id:f.dataset&&f.dataset.a?'[data-a="'+f.dataset.a+'"]'+(f.dataset.v!==undefined?'[data-v="'+f.dataset.v+'"]':''):''):'';draw();if(C)saveDraft();
  if(k){let n=null;try{n=document.querySelector(k);}catch(e){}if(n&&n!==document.activeElement)n.focus({preventScroll:true});}}
 function draw(){if(!D)return loginBox();$('out').hidden=false;$('demo').innerHTML=DEMO?'<div class="demo">예시 학생 화면입니다. 눌러 본 내용은 저장되지 않습니다.</div>':'';
- $('nav').innerHTML=[['today','오늘 점검'],['rec','학생 기록'],['bank','질문 모음']].map(([k,n])=>`<button data-a="tab" data-v="${k}" class="${V.tab===k?'on':''}">${n}</button>`).join('')+'<button data-a="guides">공부법 카드</button>';
+ $('nav').innerHTML=[['today','오늘 점검'],['rec','학생 기록'],['bank','질문 모음']].map(([k,n])=>`<button data-a="tab" data-v="${k}" class="${V.tab===k?'on':''}">${n}</button>`).join('')+'<button data-a="guides">공부 자료</button>';
  $('m').innerHTML=C?vCheck():V.tab==='rec'?vRec():V.tab==='bank'?vBank():vToday();}
 function stState(s){const L=logOf(V.d,s.id),n=rowsOf(V.d,s.id).filter(r=>r.lv||(r.ck&&!r.lv)).length,c=candidates(D,s.id,V.d,PLAN[s.id]).length;
  if(L.out)return ['ok',L.out.r];if(L.leave)return ['w','하원 '+L.leave];if(n)return ['bl',`${n}/${n+c} 점검`];if(L.arrive)return ['w','등원'];return ['',c?`계획 ${c}`:'계획 없음'];}
@@ -967,7 +968,9 @@ const GCAT=[
 ];
 const _GG={};GCAT.forEach(g=>{_GG[g.id]=g;});
 function GBy(id){return _GG[String(id||'')]||null;}
-let GCUR=null,GPR='';
+/* 가르칠 때 쓰는 수업 자료 25장 (앞면 함께 보기, 뒷면 혼자 쓰기, 선생님 답은 따로) */
+const GSH=[["k1","국어","중3~고1","시 읽는 법"],["k2","국어","중3~고1","소설 읽는 법"],["k3","국어","고1","고전 시가 읽는 법"],["k4","국어","고1","비문학 구조 그리는 법"],["k5","국어","중3~고1","음운 변동 가려내는 법"],["e1","영어","고1","긴 문장 해석하는 법"],["e2","영어","고1","지문에서 근거 찾는 법"],["e3","영어","중3~고1","어법 고르는 법"],["e4","영어","고1","빈칸 채우는 법"],["e5","영어","고1","순서와 삽입 푸는 법"],["m1","수학","중3~고1","글로 된 문제를 식으로 바꾸는 법"],["m2","수학","고1","그래프에서 답 읽는 법"],["m3","수학","중3~고1","계산 실수 잡는 법"],["m4","수학","고1","이차방정식의 근 문제 푸는 법"],["m5","수학","고1","경우의 수 가려내는 법"],["m6","수학","중2~고1","닮음 문제 푸는 법"],["s1","과학","고1","운동 그래프 읽는 법 (물리)"],["s2","과학","중3~고1","화학 반응식 맞추는 법 (화학)"],["s3","과학","중3~고1","실험 자료 읽는 법 (생명과학)"],["s4","과학","고1","엘니뇨를 화살표로 정리하는 법 (지구과학)"],["h1","사회","중3~고1","표와 통계 읽는 법"],["h2","사회","중3~고1","역사 흐름 잇는 법"],["h3","사회","중3~고1","서술형에서 점수 잃지 않는 법"],["c1","공통","중1~고2","오답 노트 쓰는 법"],["c2","공통","중1~고2","시험 2주 계획 세우는 법"]];
+let GCUR=null,GPR='',GSUB='';
 function gSubj(x){const s=String(x||'');return /국어|문학|독서|화법|언어|매체/.test(s)?'국어':/영어|영문/.test(s)?'영어':/수학/.test(s)?'수학':/과학|물리|화학|생명|지구/.test(s)?'과학':/사회|역사|한국사|세계사|윤리|지리|경제|정치|법/.test(s)?'사회':'';}
 function gEx(g,subj){return typeof g.ex==='string'?g.ex:g.ex[gSubj(subj)]||g.ex.수학;}
 /* 막힌 이유 → 카드 한 장 */
@@ -984,15 +987,17 @@ function guideRemove(id){ls.set('ck_guide_tasks',guideAll().filter(x=>x.id!==id)
 function guideFind(id){return guideAll().find(x=>x.id===id)||null;}
 function guidePending(sid){return guideAll().filter(x=>!!x.demo===!!DEMO&&!x.done&&x.sid===sid&&x.date<V.d).sort((a,b)=>(b.at||0)-(a.at||0));}
 function guideOn(gid){const t=C&&guideFind(C.id);return !!(t&&!t.done&&t.gid===gid);}
-function gBtns(g,more){const on=guideOn(g.id);return `<div class="row" style="margin-top:10px"><button class="b s" data-a="gprint" data-v="${g.id}">인쇄</button>${C?`<button class="b s${on?' p':''}" data-a="gtask" data-v="${g.id}" aria-pressed="${on}">${on?'✓ 다음 시간에 확인':'다음 시간에 확인'}</button>`:''}${more?'<button class="b s t" data-a="guides">다른 카드</button>':''}</div>`;}
+function gBtns(g,more){const on=guideOn(g.id);return `<div class="row" style="margin-top:10px"><button class="b s" data-a="gprint" data-v="${g.id}">인쇄</button>${C?`<button class="b s${on?' p':''}" data-a="gtask" data-v="${g.id}" aria-pressed="${on}">${on?'✓ 다음 시간에 확인':'다음 시간에 확인'}</button>`:''}${more?'<button class="b s t" data-a="guides">수업 자료</button>':''}</div>`;}
 function guideResultHTML(){if(!C||!(['B','C','F'].includes(C.lv)||C.whyB))return '';const t=guideFind(C.id),g=GBy(C.whyB||!t||t.done?guidePick(C):t.gid)||GBy(guidePick(C));if(!g)return '';
  return `<div class="gcardx" id="guideban"><div class="note">학생에게 보여 줄 공부법</div><h3>${g.t}</h3>${gBody(g,C.subj)}${gBtns(g,true)}</div>`;}
 function guideTodayHTML(sid){const L=guidePending(sid).slice(0,3);if(!L.length)return '';return `<div class="card" id="guidebar"><h3>지난번 공부법, 해 봤는지 묻기</h3>${L.map(t=>{const g=GBy(t.gid);return `<div class="item"><div class="x"><span class="note">${md(t.date)} ${esc(t.subject||'')} ${esc(t.unit||'')}</span><br><b>${esc(g?g.t:t.title||'학습법 가이드')}</b>${g?`<div class="note">“${g.ck}”</div>`:''}</div>${g?`<button class="b s t" data-a="gopen" data-v="${g.id}">카드 보기</button>`:''}<button class="b s" data-a="gdone" data-v="${esc(t.id)}">확인함</button></div>`;}).join('')}</div>`;}
 function gmodalOpen(){const m=$('gmodal');return !!(m&&!m.hidden);}
+function gSheets(){const S=['국어','영어','수학','과학','사회','공통'],u='./guides/sheets/',a=(f,n,c)=>`<a class="b s${c}" href="${u+f}.pdf" target="_blank" rel="noopener">${n}</a>`;
+ return `<h3 style="margin:14px 0 0">가르칠 때 쓰는 수업 자료 25장</h3><p class="note" style="margin:3px 0 0">앞면은 함께 보고, 뒷면은 혼자 씁니다. 양면으로 인쇄하세요.</p><div class="seg" style="margin-top:9px">${S.map(x=>`<button data-a="gsub" data-v="${x}" class="${GSUB===x?'on':''}" aria-pressed="${GSUB===x}">${x}</button>`).join('')}</div><div id="gsheets">${GSH.filter(x=>x[1]===GSUB).map(x=>`<div class="item"><div class="x"><b>${x[3]}</b><div class="note">${x[2]}</div></div>${a(x[0],'학생용',' p')}${a(x[0]+'_t','선생님 답','')}</div>`).join('')}</div><p class="note" style="margin:10px 0 0">한 번에 인쇄: <a href="${u}all.pdf" target="_blank" rel="noopener">학생용 전체</a> · <a href="${u}all_t.pdf" target="_blank" rel="noopener">선생님 답 전체</a></p>`;}
 function drawGuides(){const m=$('gmodal');if(!m||m.hidden)return;const g=GBy(GCUR),sj=C?C.subj:'';
  m.innerHTML=`<div class="gbox">${g?`<div class="row"><button class="b s" data-a="gback">← 목록</button><span class="sp"></span><button class="b s" data-a="gclose">닫기</button></div><div class="note" style="margin-top:12px">${g.w} · ${g.s}</div><h2 id="gtitle">${g.t}</h2>${gBody(g,sj)}<p class="note" style="margin:10px 0 0"><b>다음 시간에 물어볼 말</b> “${g.ck}”</p>${gBtns(g,false)}`
- :`<div class="row"><h2 id="gtitle">공부법 카드</h2><span class="sp"></span><button class="b s" data-a="gclose">닫기</button></div><div class="glist">${GCAT.map(x=>`<button data-a="gopen" data-v="${x.id}"><b>${x.t}</b><span class="note">${x.w} · ${x.s}</span></button>`).join('')}</div>`}</div>`;}
-function openGuides(id){const m=$('gmodal');GCUR=GBy(id)?id:null;m.hidden=false;document.body.style.overflow='hidden';drawGuides();m.scrollTop=0;const b=m.querySelector('[data-a=gclose]');if(b)b.focus();}
+ :`<div class="row"><h2 id="gtitle">공부 자료</h2><span class="sp"></span><button class="b s" data-a="gclose">닫기</button></div>${gSheets()}<h3 style="margin:22px 0 0">점검 때 주는 짧은 카드</h3><div class="glist">${GCAT.map(x=>`<button data-a="gopen" data-v="${x.id}"><b>${x.t}</b><span class="note">${x.w} · ${x.s}</span></button>`).join('')}</div>`}</div>`;}
+function openGuides(id){const m=$('gmodal');GSUB=(C&&gSubj(C.subj))||GSUB||'국어';GCUR=GBy(id)?id:null;m.hidden=false;document.body.style.overflow='hidden';drawGuides();m.scrollTop=0;const b=m.querySelector('[data-a=gclose]');if(b)b.focus();}
 function closeGuides(){const m=$('gmodal');if(!m||m.hidden)return;m.hidden=true;m.innerHTML='';document.body.style.overflow='';}
 function guidePrintHTML(id){const g=GBy(id),s=stu(V.sid);if(!g)return '';return `<section class="ps-page gps"><div class="gps-h"><span>에듀플렉스 구미산동점 공부법 카드</span><span>${s?esc(s.name):''} &nbsp; ${md(V.d)}</span></div><h1>${g.t}</h1>${gBody(g,C?C.subj:'')}<h2>내가 해 보기 ${C?`<small>${esc([C.subj,C.unit||C.book].filter(Boolean).join(' · '))}</small>`:''}</h2>${g.st.map((x,i)=>`<div class="gps-l"><b>${i+1}</b></div>`).join('')}<div class="gps-q">다음 시간에 물어볼게요. “${g.ck}”</div></section>`;}
 function guideTask(gid){const g=GBy(gid);if(!C||!g)return;if(guideOn(gid)){guideRemove(C.id);C.guide=null;return;}const unit=String(C.unit||C.book||'').trim();C.guide={id:C.id,gid,title:g.t,subject:C.subj,date:V.d,done:false};guideUpsert({id:C.id,sid:V.sid,gid,title:g.t,subject:C.subj,unit,date:V.d,done:false,demo:!!DEMO,at:Date.now()});}
@@ -1033,7 +1038,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='nextS'){const S=studs(),i=S.findIndex(s=>s.id===V.sid),n=[...S.slice(i+1),...S.slice(0,i)],t=n.find(s=>!logOf(V.d,s.id).out&&(logOf(V.d,s.id).arrive||rowsOf(V.d,s.id).length))||n.find(s=>!logOf(V.d,s.id).out)||n[0];if(t)V.sid=t.id;render();scrollTo(0,0);}
  else if(a==='rs'){V.rs=v;render();}
  else if(a==='bg'){V.bg=v;V.bq='';render();}else if(a==='bs'){V.bs=v;V.bq='';render();}
- else if(a==='guides')openGuides();else if(a==='gopen')openGuides(v);else if(a==='gclose')closeGuides();else if(a==='gback'){GCUR=null;drawGuides();}
+ else if(a==='guides')openGuides();else if(a==='gopen')openGuides(v);else if(a==='gclose')closeGuides();else if(a==='gback'){GCUR=null;drawGuides();}else if(a==='gsub'){GSUB=v;drawGuides();}
  else if(a==='gtask'){guideTask(v);if(gmodalOpen())drawGuides();render();}
  else if(a==='gprint'){GPR=v;$('printSheet').innerHTML=guidePrintHTML(v);setTimeout(()=>window.print(),60);}
  else if(a==='gdone'){const t=guideFind(v);if(t)guideUpsert({...t,done:true,doneAt:V.d});render();}});
