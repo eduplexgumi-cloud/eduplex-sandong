@@ -798,7 +798,18 @@ function openCheck(o){const s=stu(V.sid),k=o.ck||{};const c=C={id:k.id||uid(),sr
  /* 계획표에서 단원 이름이 교재 칸에 들어온 경우(예: 영어 '관계대명사') 단원 칸으로 옮긴다 */
  if(!String(c.unit||'').trim()&&String(c.book||'').trim()){const gr0=gradeOf(s.grade),r0=matchUnits(c.subj,c.book,gr0,'');if(r0.list.length&&r0.conf&&r0.list[0].g===gr0){c.unit=unitName(r0.list[0]);c.book='';}}
  V.needUnit=false;V.uf='';V.pick=false;V.moved=false;V.more=undefined;V.inpOpen=undefined;V.noSync=true;pickUnit();render();scrollTo(0,0);}
-function pickUnit(){const g=gradeOf(stu(V.sid).grade),q=String(C.unit||'').trim();let L=[],conf=false,og=false,ot='';
+/* 교재·쪽 → 단원. 교과서는 출판사 차례의 시작 쪽으로, 문제집은 전에 선생님이 고른 기록으로 찾는다 */
+const TOC={"수학1":[[10,"소인수분해"],[30,"정수와 유리수"],[72,"문자와 식, 일차방정식"],[108,"좌표평면과 그래프"],[140,"기본 도형과 작도"],[182,"평면도형의 성질"],[210,"입체도형의 성질"],[242,"자료의 정리와 해석"],[276,""]],"수학2":[[10,"유리수와 순환소수"],[32,"식의 계산"],[62,"일차부등식"],[86,"연립방정식"],[106,"함수"],[112,"일차함수와 그래프"],[150,"삼각형과 사각형의 성질"],[192,"도형의 닮음과 피타고라스 정리"],[230,"확률"],[258,""]],"수학3":[[10,"제곱근과 실수"],[28,"근호를 포함한 식의 계산"],[48,"다항식의 곱셈과 인수분해"],[80,"이차방정식"],[106,"이차함수"],[148,"삼각비"],[178,"원의 성질"],[208,"산포도, 상자그림, 산점도"],[232,""]],"과학1":[[12,"과학적 탐구 방법"],[20,"과학과 인류 문명"],[22,"첨단 과학기술과 미래 사회"],[26,"과학기술과 지속가능한 삶"],[36,"생물의 구성과 다양성"],[80,"열"],[114,"물질의 상태 변화"],[154,"힘의 작용"],[196,"기체의 성질"],[226,"태양계"],[264,""]],"과학2":[[14,"물질의 특성"],[54,"지권의 변화"],[96,"빛과 파동"],[136,"물질의 구성"],[170,"식물과 에너지"],[200,"동물과 에너지"],[242,"전기와 자기"],[280,"별과 우주"],[317,""]],"과학3":[[14,"화학 반응의 규칙"],[58,"기권의 구조와 복사 평형"],[74,"습도와 구름·강수"],[88,"기압과 바람, 전선"],[112,"수권과 해수의 순환"],[144,"등속 운동과 자유 낙하"],[158,"일과 역학적 에너지"],[170,"에너지 전환과 보존"],[188,"자극과 반응"],[202,"뉴런과 호르몬의 조절"],[228,"생식과 유전"],[254,"가계도와 사람의 유전"],[268,"재해·재난과 안전"],[284,""]]};
+const _PG=/[Pp]\.?\s*\d{1,3}(?:\s*[~\-–]\s*(?:[Pp]\.?\s*)?\d{1,3})?(?:\s*쪽)?|\d{1,3}(?:\s*[~\-–]\s*\d{1,3})?\s*쪽|^\s*\d{1,3}(?:\s*[~\-–]\s*\d{1,3})?\s*$/;
+function pagePart(t){const m=String(t||'').match(_PG);if(!m)return null;const n=m[0].match(/\d{1,3}/g).map(Number);return {txt:m[0].trim().replace(/^(\d)/,'P$1').replace(/\s*쪽$/,''),a:n[0],b:Math.max(n[0],n[1]||n[0])};}
+const pageOnly=t=>{const s=String(t||'').trim();return !!s&&!!pagePart(s)&&!s.replace(_PG,'').replace(/[\s,·.]/g,'');};
+const isTextbook=b=>/교과서/.test(b||'');
+function schoolBook(){const g=gradeOf(stu(V.sid).grade),t=textbookOf(stu(V.sid),C.subj)[0];return t?`교과서 ${t[1]} (${t[2].split(' ')[0]})`:'';}
+function unitByPage(){const p=pagePart(C.unit),bk=norm(C.book),g=gradeOf(stu(V.sid).grade),sj=bankS(C.subj);if(!p||!bk)return null;
+ if(isTextbook(C.book)){const n=(String(C.book).match(/(?:수학|과학)\s*([123])/)||[])[1]||(g[0]==='중'?g[1]:''),own=textbookOf(stu(V.sid),C.subj)[0],mr=/미래엔/.test(C.book)||(own&&/미래엔/.test(own[2])&&!/\(/.test(C.book)),t=mr&&TOC[sj+n];
+  if(t){const i=t.findIndex((x,k)=>p.a>=x[0]&&(k+1>=t.length||p.a<t[k+1][0]));if(i>=0&&t[i][1]){const u=BANK.find(u=>u.s===sj&&u.g==='중'+n&&u.u===t[i][1]);if(u)return {u,src:'교과서 차례에서 찾음'};}}}
+ let best=null;Object.keys(D.logs||{}).sort().forEach(d=>Object.entries(D.logs[d]||{}).forEach(([sid,l])=>((l&&l.rows)||[]).forEach(r=>{if(!r.ck||!r.ck.unit||r.ck.unit==='-'||norm(r.book)!==bk||bankS(r.subj)!==sj||(C.id&&r.ck.id===C.id)||gradeOf((stu(sid)||{}).grade)!==g)return;const q=pagePart(r.unit);if(!q)return;const far=p.a>q.b?p.a-q.b:q.a>p.b?q.a-p.b:0;if(far>4)return;const u=BANK.find(u=>unitKey(u)===r.ck.unit);if(u&&(!best||far<=best.far))best={u,far,src:'지난 점검 기록에서 찾음'};})));return best;}
+function pickUnit(){C.pgsrc='';if(C.uid==='pg')C.uid='';if(!C.uid&&pageOnly(C.unit)){const p=pagePart(C.unit),r=unitByPage();if(r){C.unit=unitName(r.u)+' '+p.txt;C.uid=unitKey(r.u);C.pgsrc=r.src;C.pgtxt=p.txt;V.noSync=true;}else{C.unitQ=null;C.unitConf=false;C.otherGrade=false;C.rot=0;return;}}const g=gradeOf(stu(V.sid).grade),q=String(C.unit||'').trim();let L=[],conf=false,og=false,ot='';
  if(q){const r=matchUnits(C.subj,q,g,C.book);L=r.list;conf=r.conf;og=!!r.otherGrade;ot=r.otherTop||'';}
  C.unitConf=conf;C.otherGrade=og;C.otherTop=ot;
  if(C.uid&&C.uid!=='-')C.unitQ=BANK.find(u=>u.s+u.g+u.u===C.uid)||null;
@@ -812,7 +823,7 @@ function whyChips(){return `<div class="whybox"><div class="lb">막힌 이유 <s
 function unitHeadOpt(){let h='';const q=String(C.unit||'').trim();if(!q)h+=`<option value="" disabled selected>단원을 고르세요</option>`;else if(!C.unitQ&&C.uid!=='-')h+=`<option value="" selected>단원을 고르세요</option>`;h+=`<option value="-"${C.uid==='-'?' selected':''}>단원 질문 없이 (공통 질문만)</option>`;return h;}
 function unitOptsHTML(list,g,filter){const f=norm(filter||'');const gs=[g].concat(GORD.filter(x=>x!==g));let h='';for(const gr of gs){const us=list.filter(u=>u.g===gr&&(!f||norm(u.u+' '+u.k.join(' ')).includes(f)));if(!us.length)continue;h+=`<optgroup label="${esc(gr===g?gr+' (이 학년)':gr)}">`+us.map(u=>`<option value="${esc(unitKey(u))}"${C.unitQ&&unitKey(C.unitQ)===unitKey(u)?' selected':''}>${esc(unitDisp(u))}</option>`).join('')+`</optgroup>`;}return h||`<option value="" disabled>검색 결과가 없습니다</option>`;}
 /* 단원이 잡히면 한 줄로만 보여 주고, 못 찾았거나 '바꾸기'를 누를 때만 목록을 폄 */
-function vUnit(allU,g,uq,noUnit){if(!V.pick&&!noUnit)return `<div class="ulink">${C.unitQ?`질문 단원 <b>${esc(C.unitQ.g+' '+unitDisp(C.unitQ))}</b>`:C.uid==='-'?'질문 단원 <b>공통 질문만</b>':''}<button class="b s t" data-a="pickU">${C.unitQ||C.uid==='-'?'바꾸기':'목록에서 고르기'}</button></div>`;
+function vUnit(allU,g,uq,noUnit){if(!V.pick&&pageOnly(C.unit)&&!C.unitQ)noUnit=false;if(!V.pick&&!noUnit)return `<div class="ulink">${C.unitQ?`질문 단원 <b>${esc(C.unitQ.g+' '+unitDisp(C.unitQ))}</b>${C.pgsrc?` <span id="pgsrc">(${C.pgsrc})</span>`:''}`:C.uid==='-'?'질문 단원 <b>공통 질문만</b>':''}<button class="b s t" data-a="pickU">${C.unitQ||C.uid==='-'?'바꾸기':'목록에서 고르기'}</button></div>`;
  return `<div>${noUnit?`<div class="note" id="cunote" style="color:var(--warn);margin-bottom:6px">${C.otherGrade?`${esc(g)} 단원 목록에 없습니다. 비슷한 단원: <b>${esc(C.otherTop||'')}</b>`:'맞는 단원을 찾지 못했습니다. 아래에서 골라 주세요.'}</div>`:''}<input id="cuf" type="search" value="${esc(V.uf||'')}" placeholder="단원 검색" aria-label="단원 검색" style="width:100%"><select id="cq" aria-label="질문을 가져올 단원" style="width:100%;margin-top:6px">${unitHeadOpt()}${unitOptsHTML(allU,g,V.uf)}</select></div>`;}
 /* 질문에 답하기 시작한 단원과 지금 단원이 같은지 (쪽수만 바뀐 것은 같은 단원) */
 function unitSig(){return C.subj+'|'+(C.unitQ?unitKey(C.unitQ):norm(String(C.unit||'').replace(/\s*[Pp]\.?\s*\d.*$/,'')));}
@@ -823,8 +834,8 @@ function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),P=PERIOD[C.mode],ph=phOf
  const uq=String(C.unit||'').trim(),noUnit=!!uq&&!C.unitQ&&C.uid!=='-';
  let h=`<div class="ck${inQ?' qmode':''}"><div class="card l"><div class="row"><button class="b s" data-a="back">← 목록</button><h2>${esc(s.name)}</h2><span class="note">${esc(s.grade||'')} · ${C.mode}</span></div>`;
  if(inQ)h+=`<details id="inpbox" class="inp"${openInp?' open':''}><summary>과목·단원·인쇄</summary>`;
- h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">과목<select id="cs">${[...new Set([...SUBJ,C.subj])].filter(Boolean).map(x=>`<option ${x===C.subj?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="f">교재<input id="cb" list="bl" value="${esc(C.book)}" placeholder="${esc(ph.book)}"></label></div><datalist id="bl">${bk.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
-  <label class="f">단원 · 쪽<input id="cu" value="${esc(C.unit)}" placeholder="${esc(ph.unit)}"></label>
+ h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">과목<select id="cs">${[...new Set([...SUBJ,C.subj])].filter(Boolean).map(x=>`<option ${x===C.subj?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="f">교재<input id="cb" list="bl" value="${esc(C.book)}" placeholder="${esc(ph.book)}"></label></div>${(t=>t&&norm(t)!==norm(C.book)?`<div class="ulink"><button class="b s t" data-a="tbk" data-v="${esc(t)}">학교 교과서로 공부함</button></div>`:'')(schoolBook())}<datalist id="bl">${[...new Set([schoolBook(),...bk])].filter(Boolean).map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+  <label class="f">단원 또는 쪽<input id="cu" value="${esc(C.unit)}" placeholder="${esc(ph.unit)}"></label>
   ${allU.length?vUnit(allU,g,uq,noUnit):''}
   <div><div class="lb">계획한 만큼 했나요?</div><div class="seg">${['완료','일부','미완'].map(x=>`<button data-a="set" data-k="plan" data-v="${x}" class="${C.plan===x?'on':''}">${x}</button>`).join('')}</div></div>
   ${C.plan&&C.plan!=='완료'?`<div><div class="lb">못 한 까닭</div><div class="seg">${['시간 부족','내용이 어려움','집중이 안 됨','양이 많음'].map(x=>`<button data-a="set" data-k="why" data-v="${x}" class="${C.why===x?'on':''}">${x}</button>`).join('')}</div></div>`:''}
@@ -834,7 +845,7 @@ function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),P=PERIOD[C.mode],ph=phOf
  if(inQ)h+=`</details>`;
  h+=`</div><div class="card" style="min-height:420px">`;
  if(C.done)h+=vResult();
- else h+=vAsk(uq);
+ else h+=vAsk(pageOnly(C.unit)&&!C.unitQ&&C.uid!=='-'?'':uq);
  return h+'</div></div>';}
 
 function leftAfter(){const R=rowsOf(V.d,V.sid),cand=candidates(D,V.sid,V.d,PLAN[V.sid]);
@@ -866,7 +877,7 @@ const markOf=st=>{const p=C.path.find(p=>p[0]===st);return p?p[1]:'';};
 function askOf(st){if(/^d\d/.test(st)){const x=(deepOf(C.unitQ)||[])[+st.slice(1)]||[];return {c:x[0],q:x[1]||'',a:x[2]||'',how:x[3],rq:x[4],ra:x[5],more:false};}const L=questions(st,C).slice().sort((a,b)=>(a.k===C.mode||a.k==='기본'?1:0)-(b.k===C.mode||b.k==='기본'?1:0));C.qx=C.qx||{};const q=L[(C.qx[st]||0)%L.length];return {...q,more:L.length>1};}
 function vAsk(uq){let h=V.moved?'<div class="gap" id="moved" style="margin-top:0">단원이 바뀌어 처음부터 다시 묻습니다.</div>':'';
  if(!uq){const g=gradeOf(stu(V.sid).grade),U=BANK.filter(u=>u.s===bankS(C.subj)&&u.g===g),T=textbookOf(stu(V.sid),C.subj),pb=T.length?T[0][2].slice(0,2):'';const L=U.slice().sort((x,y)=>pb?(/^lesson/i.test(y.u)&&unitPub(y).slice(0,2)===pb?1:0)-(/^lesson/i.test(x.u)&&unitPub(x).slice(0,2)===pb?1:0):0);
-  return h+`<div class="q" style="margin-top:4px">오늘 공부한 단원을 눌러 주세요</div>${T.length?`<p class="note" id="tbook" style="margin:6px 0 0">${esc(stu(V.sid).school)} 교과서(2027학년도): ${T.map(b=>`${esc(b[1])} · ${esc(b[2])}${b[4]?' (추정)':''}`).join(' / ')}</p>`:''}
+  return h+`<div class="q" style="margin-top:4px">오늘 공부한 단원을 눌러 주세요</div>${pageOnly(C.unit)?`<div class="gap" id="pgno"><b>${esc(C.book||'이 교재')} ${esc(pagePart(C.unit).txt)}</b>가 어느 단원인지 아직 모릅니다. ${C.book?'단원을 한 번 눌러 주시면, 다음부터는 이 쪽 근처를 적을 때 그 단원이 나옵니다.':'왼쪽에 교재 이름도 적어 주세요.'}</div>`:''}${T.length?`<p class="note" id="tbook" style="margin:6px 0 0">${esc(stu(V.sid).school)} 교과서(2027학년도): ${T.map(b=>`${esc(b[1])} · ${esc(b[2])}${b[4]?' (추정)':''}`).join(' / ')}</p>`:''}
   ${L.length?`<div class="utiles">${L.map(u=>`<button data-a="pku" data-v="${esc(unitKey(u))}">${esc(unitDisp(u))}${deepOf(u)?`<span>개념 ${deepOf(u).length}개</span>`:''}</button>`).join('')}</div>`:'<p class="note">이 학년 단원 목록이 없습니다. 왼쪽에 단원을 적어 주세요.</p>'}<p style="margin-top:14px"><button class="b t" data-a="pickU">다른 학년 단원 찾기</button><button class="b t" data-a="skip">묻지 않고 기록만 남기기</button></p>`;}
  const ST=stepsOf(),n=ST.filter(markOf).length;let hint=false;
  h+=`<div class="row"><h2 style="font-size:24px">${esc(uq.replace(/\s*[Pp]\.?\s*\d.*$/,'')||uq)}</h2><span class="sp"></span><button class="b s t" data-a="ans">${V.hideAns?'답 보기':'답 가리기'}</button></div>
@@ -1007,7 +1018,7 @@ function gSheets(){const S=['국어','영어','수학','과학','사회','공통
  return `<h3 style="margin:14px 0 0">가르칠 때 쓰는 수업 자료 25장</h3><p class="note" style="margin:3px 0 0">앞면은 함께 보고, 뒷면은 혼자 씁니다. 양면으로 인쇄하세요.</p><div class="seg" style="margin-top:9px">${S.map(x=>`<button data-a="gsub" data-v="${x}" class="${GSUB===x?'on':''}" aria-pressed="${GSUB===x}">${x}</button>`).join('')}</div><div id="gsheets">${GSH.filter(x=>x[1]===GSUB).map(x=>`<div class="item"><div class="x"><b>${x[3]}</b><div class="note">${x[2]}</div></div>${a(x[0],'학생용',' p')}${a(x[0]+'_t','선생님 답','')}</div>`).join('')}</div><p class="note" style="margin:10px 0 0">한 번에 인쇄: <a href="${u}all.pdf" target="_blank" rel="noopener">학생용 전체</a> · <a href="${u}all_t.pdf" target="_blank" rel="noopener">선생님 답 전체</a></p>`;}
 /* 사용법 */
 const MANUAL=[
-['학생 한 명 점검하기',['왼쪽에서 <b>학생</b>을 누릅니다.','“지난번에 막힌 것 다시 묻기”가 있으면 그것부터 묻습니다.','“오늘 공부한 것”에서 <b>질문하기</b>를 누릅니다. 목록에 없으면 아래에서 과목을 누릅니다.','학생 책을 보고 <b>단원</b>을 누릅니다.','질문을 읽어 주고, 답을 들은 뒤 <b>안다 / 모른다</b>를 누릅니다.','모른다를 누르면 설명이나 도와줄 말이 나옵니다. 알려 주고 다시 물어 맞히면 그 아래 단추를 누릅니다.','<b>결과 보기</b>를 누르고 메모를 확인한 뒤 <b>저장</b>합니다.']],
+['학생 한 명 점검하기',['왼쪽에서 <b>학생</b>을 누릅니다.','“지난번에 막힌 것 다시 묻기”가 있으면 그것부터 묻습니다.','“오늘 공부한 것”에서 <b>질문하기</b>를 누릅니다. 목록에 없으면 아래에서 과목을 누릅니다.','학생 책을 보고 <b>단원</b>을 누릅니다. 교재와 쪽을 적어도 됩니다. 처음 보는 문제집은 단원을 한 번 눌러 주면 다음부터 기억합니다.','질문을 읽어 주고, 답을 들은 뒤 <b>안다 / 모른다</b>를 누릅니다.','모른다를 누르면 설명이나 도와줄 말이 나옵니다. 알려 주고 다시 물어 맞히면 그 아래 단추를 누릅니다.','<b>결과 보기</b>를 누르고 메모를 확인한 뒤 <b>저장</b>합니다.']],
 ['여러 명을 함께 볼 때',['단원을 고르고 <b>A4 문제지 인쇄</b>를 누릅니다. 첫 장은 학생용, 둘째 장은 답입니다.','학생이 쓰는 동안 다른 학생을 봅니다. 다 쓰면 답과 비교해 안다 / 모른다를 누릅니다.']],
 ['모르는 것 가르칠 때',['“개념 7개”처럼 표시된 단원은 결과 화면에서 <b>모르는 것만 설명지로 인쇄</b>할 수 있습니다.','공부하는 방법을 가르칠 때는 위쪽 <b>공부 자료</b>에서 과목을 고릅니다.']],
 ['집에 보내기 전',['과목을 다 물었으면 “하원 확인”에서 <b>통과 / 과제 있음 / 보충 후 하원</b>을 누릅니다.']],
@@ -1040,7 +1051,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='set'){const k=b.dataset.k;C[k]=C[k]===v?'':v;if(k==='plan'&&v==='완료')C.why='';reAuto();render();}
  else if(a==='chk'){C.chk=C.chk.includes(v)?C.chk.filter(x=>x!==v):[...C.chk,v];render();}
  else if(a==='mark'){setMark(...v.split(':'));render();}else if(a==='helped'){C.help=C.help||{};if(C.help[v])delete C.help[v];else C.help[v]=true;render();}else if(a==='fin'){if(C.path.length){C.self=TQ;finish(askLv());render();scrollTo(0,0);}}
- else if(a==='pku'){const u=BANK.find(x=>unitKey(x)===v);if(u){C.uid=v;C.unit=unitName(u);V.uf='';V.pick=false;V.noSync=true;pickUnit();unitMoved();render();scrollTo(0,0);}}
+ else if(a==='tbk'){C.book=v;if(!C.uid||C.pgsrc){if(C.pgsrc)C.unit=C.pgtxt;C.uid='';pickUnit();unitMoved();}V.noSync=true;render();const e=$('cu');if(e&&!C.unit)e.focus();}
+ else if(a==='pku'){const u=BANK.find(x=>unitKey(x)===v);if(u){{const p=pagePart(C.unit);C.unit=unitName(u)+(p?' '+p.txt:'');}C.uid=v;V.uf='';V.pick=false;V.noSync=true;pickUnit();unitMoved();render();scrollTo(0,0);}}
  else if(a==='pickU'){V.pick=true;render();const e=$('cuf');if(e)e.focus();}
  else if(a==='skip'){finish('');render();}
  else if(a==='ans'){V.hideAns=!V.hideAns;render();}
@@ -1066,7 +1078,7 @@ document.addEventListener('change',e=>{if(__inchg)return;__inchg=true;try{const 
  if(i==='day'&&v){V.d=v;pullPlan().then(render);}
  if(i==='mode'){const m=ls.get('ck_mode',{});m[V.sid]={m:v,until:addD(ymd(),13)};if(v===periodOf(D,stu(V.sid),V.d).m)delete m[V.sid];ls.set('ck_mode',m);render();}
  if(C){sync2C();if(i==='cq'){C.uid=v;if(v&&v!=='-'){const u=BANK.find(x=>unitKey(x)===v);if(u){const cur=String(C.unit||'').trim(),pg=(cur.match(/[Pp]\.?\s*\d[\d\s~\-–]*|\d[\d\s~\-–]*쪽/)||[''])[0].trim();if(!C.unitQ||unitKey(C.unitQ)!==v||!cur)C.unit=unitName(u)+(pg?' '+pg:'');}}V.uf='';V.pick=false;V.noSync=true;pickUnit();unitMoved();reAuto();render();}
-  if(i==='cu'||i==='cs'||i==='cb'){if(i==='cs'){C.uid='';V.uf='';V.pick=false;}if(C.uid==='-'||!C.uid||i==='cu')C.uid='';pickUnit();unitMoved();reAuto();later();}}}finally{__inchg=false;}});
+  if(i==='cu'||i==='cs'||i==='cb'){if(i==='cs'){C.uid='';V.uf='';V.pick=false;}if(i==='cb'&&C.pgsrc&&C.pgtxt){C.unit=C.pgtxt;C.uid='';V.noSync=true;}if(C.uid==='-'||!C.uid||i==='cu')C.uid='';pickUnit();unitMoved();reAuto();later();}}}finally{__inchg=false;}});
 document.addEventListener('input',e=>{if(e.target.id==='pall'){V.pall=!!e.target.checked;}else if(e.target.id==='bq'){V.bq=e.target.value;$('bl2').innerHTML=bankList();}else if(e.target.id==='sq'){V.sq=e.target.value;const el=$('slist');if(el)el.innerHTML=stuCards(studs(),V.sid);}else if(e.target.id==='cuf'&&C){V.uf=e.target.value;const sel=$('cq');if(sel){const g2=gradeOf(stu(V.sid).grade),all2=findUnits(C.subj,'',g2,true);sel.innerHTML=unitHeadOpt()+unitOptsHTML(all2,g2,V.uf);}}});
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='inpbox')V.inpOpen=e.target.open;else if(e.target&&e.target.id==='morebox')V.more=e.target.open;},true);
 if(window.matchMedia){const mq=window.matchMedia('(max-width:860px)');if(mq.addEventListener)mq.addEventListener('change',()=>{V.inpOpen=undefined;if(C)render();});}
