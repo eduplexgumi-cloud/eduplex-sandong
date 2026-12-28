@@ -299,8 +299,8 @@ th{font-size:12.5px}
 .tsk.done .tx{text-decoration:line-through;color:var(--sub)}
 .tsk .x{color:var(--sub);background:none;border:0;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
 .bd-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.bd-card .cap{font-size:12.5px;color:var(--sub);font-weight:700}
-.bd-card .big{font-size:21px;font-weight:800;color:var(--ink);margin:4px 0 5px}
+.bd-card .cap{font-size:14px;color:var(--ink);font-weight:800}
+.bd-card .big{font-size:24px;font-weight:800;color:var(--ink);margin:5px 0 6px}
 .bd-card .big b{color:var(--blue)}
 .bd-card .nm{font-size:13px;color:var(--ink);line-height:1.75}
 .bd-card .nm .done{color:var(--blue);font-weight:700}.bd-card .nm .wait{color:var(--sub)}
@@ -319,7 +319,7 @@ th{font-size:12.5px}
 .cal .cell.sel{outline:2px solid var(--blue);outline-offset:-2px;z-index:1}
 .cal .dn{font-size:14.5px;font-weight:700;color:var(--ink)}
 .cal .cell.sun .dn{color:var(--red)}.cal .cell.sat .dn{color:var(--blue)}
-.cal .att{font-size:12px;color:var(--green);font-weight:700;margin-top:2px}
+.cal .att{font-size:12.5px;color:#3a4553;font-weight:700;margin-top:2px}
 .cal .dots{position:absolute;left:6px;bottom:6px;display:flex;gap:4px}
 .cal .dots i{width:9px;height:9px;border-radius:50%;display:block}
 .bd-day{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-top:13px}
@@ -845,10 +845,10 @@ function vBoard(){
  for(let dn=1;dn<=last;dn++){const d=ym+'-'+String(dn).padStart(2,'0'),i=dowIdx(d),a=bdAtt(d),eN=a.exp.length,aN=a.exp.filter(x=>x.arr).length+a.extra.length,ev=evOn(d),hc=ev.some(e=>e.type==='상담'),hs=ev.some(e=>e.type!=='상담');
   const cls=['cell',i===5?'sat':'',i===6?'sun':'',d===T?'today':'',d===V.bday?'sel':''].filter(Boolean).join(' ');
   h+=`<div class="${cls}" data-evday="${d}"><div class="dn">${dn}</div>`;
-  if(eN)h+=`<div class="att">${d<=T?aN+'/'+eN:eN+'명'}</div>`;
+  if(eN)h+=`<div class="att">${eN}명</div>`;
   h+=`<div class="dots">${(d<=T&&aN)?'<i class="dot-a"></i>':''}${hc?'<i class="dot-c"></i>':''}${hs?'<i class="dot-s"></i>':''}</div></div>`;}
  h+=`</div></div>`;
- h+=`<div class="note" style="margin:8px 2px;font-size:12px"><span class="bd-dot dot-a"></span>등원 &nbsp;<span class="bd-dot dot-c"></span>상담 &nbsp;<span class="bd-dot dot-s"></span>학사일정</div>`;
+ h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">숫자 = 그날 등원 예정 인원 · 점: <span class="bd-dot dot-a"></span>등원함 <span class="bd-dot dot-c"></span>상담 <span class="bd-dot dot-s"></span>학사일정</div>`;
  h+=`</div><div class="bd-right">`;
  /* 날짜 상세 */
  const d=V.bday,da=bdAtt(d),dev=evOn(d),dc=dev.filter(e=>e.type==='상담'),ds=dev.filter(e=>e.type!=='상담');
