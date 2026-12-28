@@ -312,7 +312,11 @@ th{font-size:12.5px}
 .cal .dows{display:grid;grid-template-columns:repeat(7,1fr);background:var(--soft);font-size:11.5px;font-weight:700;color:var(--sub);text-align:center}
 .cal .dows{font-size:12.5px}.cal .dows div{padding:9px 0}.cal .dows .sat{color:var(--blue)}.cal .dows .sun{color:var(--red)}
 .cal .grid{display:grid;grid-template-columns:repeat(7,1fr)}
-.cal .cell{min-height:86px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:6px 6px 18px;cursor:pointer;position:relative;background:#fff}
+.cal .cell{min-height:92px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:6px 6px 7px;cursor:pointer;position:relative;background:#fff}
+.cal .cnm{font-size:11.5px;color:#2b3542;line-height:1.4;margin-top:3px;word-break:keep-all}
+.cal .cnm .more{color:var(--sub)}
+.cal .cev{font-size:11.5px;line-height:1.35;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.cal .cev.c{color:var(--blue)}.cal .cev.s{color:var(--orange)}
 .cal .cell:nth-child(7n+1){border-left:0}
 .cal .cell.off{background:#fafbfc;cursor:default}
 .cal .cell.today{background:var(--blue2)}
@@ -842,13 +846,15 @@ function vBoard(){
  h+=`<div class="cal"><div class="dows"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div><div class="sun">일</div></div><div class="grid">`;
  const lead=dowIdx(ym+'-01'),last=+lastDay(ym).slice(8);
  for(let i=0;i<lead;i++)h+=`<div class="cell off"></div>`;
- for(let dn=1;dn<=last;dn++){const d=ym+'-'+String(dn).padStart(2,'0'),i=dowIdx(d),a=bdAtt(d),eN=a.exp.length,aN=a.exp.filter(x=>x.arr).length+a.extra.length,ev=evOn(d),hc=ev.some(e=>e.type==='상담'),hs=ev.some(e=>e.type!=='상담');
+ for(let dn=1;dn<=last;dn++){const d=ym+'-'+String(dn).padStart(2,'0'),i=dowIdx(d),a=bdAtt(d),ev=evOn(d);
   const cls=['cell',i===5?'sat':'',i===6?'sun':'',d===T?'today':'',d===V.bday?'sel':''].filter(Boolean).join(' ');
   h+=`<div class="${cls}" data-evday="${d}"><div class="dn">${dn}</div>`;
-  if(eN)h+=`<div class="att">${eN}명</div>`;
-  h+=`<div class="dots">${(d<=T&&aN)?'<i class="dot-a"></i>':''}${hc?'<i class="dot-c"></i>':''}${hs?'<i class="dot-s"></i>':''}</div></div>`;}
+  const nm=a.exp.map(x=>x.s.name).concat(a.extra.map(x=>x.s.name));
+  if(nm.length)h+=`<div class="cnm">${esc(nm.slice(0,5).join(', '))}${nm.length>5?` <span class="more">외 ${nm.length-5}</span>`:''}</div>`;
+  ev.forEach(e=>{h+=`<div class="cev ${e.type==='상담'?'c':'s'}" title="${esc(e.title||'')}">${e.type==='상담'?'💬 ':'🏫 '}${esc(e.title||'(제목 없음)')}</div>`;});
+  h+=`</div>`;}
  h+=`</div></div>`;
- h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">숫자 = 그날 등원 예정 인원 · 점: <span class="bd-dot dot-a"></span>등원함 <span class="bd-dot dot-c"></span>상담 <span class="bd-dot dot-s"></span>학사일정</div>`;
+ h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸의 이름 = 그날 등원 예정 학생 · <b style="color:var(--blue)">💬 상담</b> · <b style="color:var(--orange)">🏫 학사일정</b></div>`;
  h+=`</div><div class="bd-right">`;
  /* 날짜 상세 */
  const d=V.bday,da=bdAtt(d),dev=evOn(d),dc=dev.filter(e=>e.type==='상담'),ds=dev.filter(e=>e.type!=='상담');
