@@ -892,6 +892,7 @@ function vBoard(){
   if(nc)h+=`<div class="cnt">${nc}명 등원</div>`;
   ev.forEach(e=>{const isC=e.type==='상담';const sty=isC?` style="color:${staffColor(e.staff)}"`:'';h+=`<div class="cev ${isC?'c':'s'}"${sty} title="${esc((e.staff?'['+e.staff+'] ':'')+(e.school?e.school+' ':'')+(e.title||''))}">${isC?'💬 ':'🏫 '}${evText(e)}</div>`;});
   h+=`</div>`;}
+ const trail=(7-(lead+last)%7)%7;for(let i=0;i<trail;i++)h+=`<div class="cell off"></div>`;
  h+=`</div></div>`;
  const mstaff=[...new Set((S.events||[]).filter(e=>e.type==='상담'&&(e.date||'').slice(0,7)===ym&&e.staff&&e.staff.trim()).map(e=>e.staff.trim()))];
  h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 그날 등원 인원 · <b style="color:var(--blue)">💬 상담</b>(담당자별 색) · <b style="color:var(--orange)">🏫 학사일정</b> · 날짜를 누르면 등원 명단${mstaff.length?`<br>상담 담당: ${mstaff.map(n=>`<b style="color:${staffColor(n)}">● ${esc(n)}</b>`).join('&nbsp; ')}`:''}</div>`;
