@@ -337,6 +337,8 @@ th{font-size:12.5px}
 .tag-c{background:#eaf1fb;color:var(--blue)}.tag-s{background:#fff2e2;color:var(--orange)}
 .bd-ev input{border:0;border-bottom:1px solid var(--line);font-size:14px;flex:1;padding:4px 2px;background:transparent;color:var(--ink)}
 .bd-ev .x{color:var(--sub);background:none;border:0;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+.bd-ev.ro .tag{background:#FFF1DE;color:#B5651D}
+.bd-ev .rotx{flex:1;font-size:14px;color:var(--ink);padding:4px 2px}
 .bd-none{color:var(--sub);font-size:13px}
 .bd-add{display:flex;gap:8px;margin-top:12px}
 .qf{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0 3px;padding:7px 9px;background:var(--soft);border-radius:9px}
@@ -824,9 +826,16 @@ function dcPanel(r,i){const hg={S:'good',A:'good',B:'mid',C:'low',F:'low'}[r.lv]
  ${DC_G.filter(([g])=>!hg||V.dcall||g===hg).map(([g,l])=>`<div class="dcg${hg===g?' hl':''}"><span>${l}</span>${dcList(r.subj,g).map((x,j)=>`<button class="chip${(r.dc||'').includes(x)?' on':''}" data-dcadd="${i}|${g}|${j}">${esc(x)}</button>`).join('')}</div>`).join('')}${hg?`<button class="btn ghost sm" data-dcall="1" style="margin:2px 6px">${V.dcall?'고른 이해도 문장만':'다른 문장도 보기'}</button>`:''}
  <div class="dcg"><span>다음 할 일</span>${dcList(r.subj,'next').map((x,j)=>`<button class="chip${(r.next||'').includes(x)?' on':''}" data-dcadd="${i}|next|${j}">${esc(x)}</button>`).join('')}</div></div>`;}
 /* ── 대시보드 (달력 + 오늘 한눈에, 2026-12-28) ── */
-function evOn(d){return (S.events||[]).map((e,i)=>({...e,_i:i})).filter(e=>e.date===d);}
+let SCHOOL_EV=[];
+function loadSchoolEv(){fetch('school.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.events)){SCHOOL_EV=j.events;if(typeof S!=='undefined'&&S&&typeof render==='function'&&V&&V.nav==='board')render();}}).catch(()=>{});}
+function evText(e){return (e.school?esc(e.school)+' ':'')+esc(e.title||'(제목 없음)');}
+function evOn(d){const own=(S.events||[]).map((e,i)=>({...e,_i:i})).filter(e=>e.date===d);
+ const sch=(SCHOOL_EV||[]).filter(e=>e.date===d).map(e=>({type:'학사일정',title:e.title,school:e.school||'',_ro:true}));
+ return own.concat(sch);}
 function bdAtt(d){const exp=[],extra=[];act().forEach(s=>{const pl=planAtt(s,d),arr=attended(d,s.id);if(pl)exp.push({s,arr,pl});else if(arr)extra.push({s});});return {exp,extra};}
-function evRow(e){const c=e.type==='상담';return `<div class="bd-ev"><span class="tag ${c?'tag-c':'tag-s'}">${c?'상담':'일정'}</span><input data-p="events.${e._i}.title" value="${esc(e.title||'')}" placeholder="${c?'예) 김하동 학부모 상담 19:00':'예) 기말고사 시작 · 휴원 · 설명회'}"><button class="x" data-evdel="${e._i}" title="지우기">×</button></div>`;}
+function evRow(e){const c=e.type==='상담';
+ if(e._ro)return `<div class="bd-ev ro"><span class="tag tag-s">학교</span><span class="rotx">${evText(e)}</span></div>`;
+ return `<div class="bd-ev"><span class="tag ${c?'tag-c':'tag-s'}">${c?'상담':'일정'}</span><input data-p="events.${e._i}.title" value="${esc(e.title||'')}" placeholder="${c?'예) 김하동 학부모 상담 19:00':'예) 기말고사 시작 · 휴원 · 설명회'}"><button class="x" data-evdel="${e._i}" title="지우기">×</button></div>`;}
 function vBoard(){
  V.ym=V.ym||today().slice(0,7);V.bday=V.bday||today();
  const T=today();
@@ -836,7 +845,7 @@ function vBoard(){
  let h=`<div class="bd"><div class="bd-today">`;
  h+=`<div class="bd-card"><div class="cap">📅 오늘 등원</div><div class="big"><b>${arrN}</b> / ${ta.exp.length}명 <span style="font-size:12px;color:var(--sub);font-weight:600">도착/예정</span></div><div class="nm">${ta.exp.length?chips:'<span class="wait">등원 예정 없음</span>'}${ta.extra.length?` <span class="done">+${ta.extra.map(x=>esc(x.s.name)).join(', ')}</span>`:''}</div></div>`;
  h+=`<div class="bd-card"><div class="cap">💬 오늘 상담</div><div class="big"><b>${tc.length}</b>건</div><div class="ev">${tc.length?tc.map(e=>esc(e.title||'(제목 없음)')).join('<br>'):'<span class="bd-none">없음</span>'}</div></div>`;
- h+=`<div class="bd-card"><div class="cap">🏫 오늘 학사일정</div><div class="big"><b>${ts.length}</b>건</div><div class="ev">${ts.length?ts.map(e=>esc(e.title||'(제목 없음)')).join('<br>'):'<span class="bd-none">없음</span>'}</div></div>`;
+ h+=`<div class="bd-card"><div class="cap">🏫 오늘 학사일정</div><div class="big"><b>${ts.length}</b>건</div><div class="ev">${ts.length?ts.map(e=>evText(e)).join('<br>'):'<span class="bd-none">없음</span>'}</div></div>`;
  h+=`</div>`;
  h+=`<div class="bd-calwrap">`;
  /* 월 달력 */
@@ -850,7 +859,7 @@ function vBoard(){
   h+=`<div class="${cls}" data-evday="${d}"><div class="dn">${dn}</div>`;
   const nm=a.exp.map(x=>x.s.name).concat(a.extra.map(x=>x.s.name));
   if(nm.length)h+=`<div class="cnm">${esc(nm.slice(0,5).join(', '))}${nm.length>5?` <span class="more">외 ${nm.length-5}</span>`:''}</div>`;
-  ev.forEach(e=>{h+=`<div class="cev ${e.type==='상담'?'c':'s'}" title="${esc(e.title||'')}">${e.type==='상담'?'💬 ':'🏫 '}${esc(e.title||'(제목 없음)')}</div>`;});
+  ev.forEach(e=>{h+=`<div class="cev ${e.type==='상담'?'c':'s'}" title="${esc((e.school?e.school+' ':'')+(e.title||''))}">${e.type==='상담'?'💬 ':'🏫 '}${evText(e)}</div>`;});
   h+=`</div>`;}
  h+=`</div></div>`;
  h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸의 이름 = 그날 등원 예정 학생 · <b style="color:var(--blue)">💬 상담</b> · <b style="color:var(--orange)">🏫 학사일정</b></div>`;
@@ -1471,6 +1480,7 @@ else{
 load();ensureTokens();render();
 syncAtt(false);setInterval(()=>syncAtt(false),180000);}
 window.addEventListener('focus',()=>{if(!SYNC_ST.at||SYNC_ST.at<addMin(nowHM(),-1))syncAtt(false);});
+loadSchoolEv();
 
 </script>
 </body>
