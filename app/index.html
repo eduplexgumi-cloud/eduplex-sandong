@@ -312,8 +312,7 @@ th{font-size:12.5px}
 .cal .dows{font-size:12.5px}.cal .dows div{padding:9px 0}.cal .dows .sat{color:var(--blue)}.cal .dows .sun{color:var(--red)}
 .cal .grid{display:grid;grid-template-columns:repeat(7,1fr)}
 .cal .cell{min-height:118px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:8px 8px 9px;cursor:pointer;position:relative;background:#fff}
-.cal .cnm{font-size:12.5px;color:#2b3542;line-height:1.45;margin-top:4px;word-break:keep-all}
-.cal .cnm .more{color:var(--sub)}
+.cal .cnt{font-size:12.5px;color:var(--sub);margin-top:4px}
 .cal .cev{font-size:12.5px;line-height:1.4;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .cal .cev.c{color:var(--blue)}.cal .cev.s{color:var(--orange)}
 .cal .cell:nth-child(7n+1){border-left:0}
@@ -857,12 +856,12 @@ function vBoard(){
  for(let dn=1;dn<=last;dn++){const d=ym+'-'+String(dn).padStart(2,'0'),i=dowIdx(d),a=bdAtt(d),ev=evOn(d);
   const cls=['cell',i===5?'sat':'',i===6?'sun':'',d===T?'today':'',d===V.bday?'sel':''].filter(Boolean).join(' ');
   h+=`<div class="${cls}" data-evday="${d}"><div class="dn">${dn}</div>`;
-  const nm=a.exp.map(x=>x.s.name).concat(a.extra.map(x=>x.s.name));
-  if(nm.length)h+=`<div class="cnm">${esc(nm.slice(0,5).join(', '))}${nm.length>5?` <span class="more">외 ${nm.length-5}</span>`:''}</div>`;
+  const nc=a.exp.length+a.extra.length;
+  if(nc)h+=`<div class="cnt">${nc}명 등원</div>`;
   ev.forEach(e=>{h+=`<div class="cev ${e.type==='상담'?'c':'s'}" title="${esc((e.school?e.school+' ':'')+(e.title||''))}">${e.type==='상담'?'💬 ':'🏫 '}${evText(e)}</div>`;});
   h+=`</div>`;}
  h+=`</div></div>`;
- h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸의 이름 = 그날 등원 예정 학생 · <b style="color:var(--blue)">💬 상담</b> · <b style="color:var(--orange)">🏫 학사일정</b></div>`;
+ h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 그날 등원 인원 · <b style="color:var(--blue)">💬 상담</b> · <b style="color:var(--orange)">🏫 학사일정</b> · 날짜를 누르면 등원 명단</div>`;
  h+=`</div><div class="bd-main">`;
  /* 날짜 상세 */
  const d=V.bday,da=bdAtt(d),dev=evOn(d),dc=dev.filter(e=>e.type==='상담'),ds=dev.filter(e=>e.type!=='상담');
