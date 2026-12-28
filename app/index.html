@@ -233,6 +233,16 @@ main textarea[data-auto],.memoc textarea,td.memo textarea,.info textarea{border-
 .dcopt .ch.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .dcopt .sg.on.pl0{background:var(--green);border-color:var(--green);color:#fff}.dcopt .sg.on.pl1{background:var(--orange);border-color:var(--orange);color:#fff}.dcopt .sg.on.pl2{background:var(--red);border-color:var(--red);color:#fff}
 .dcopt .lvc{height:46px;border-radius:50%;flex:0 0 46px;font-size:17px}.lvb{justify-content:space-between}
+.perfc h3{font-size:16px}
+.perflist{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.perfrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.perfrow .pt{flex:1 1 150px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:15px;color:var(--ink);background:#fff}
+.perseg{display:flex;gap:5px;flex:1 1 auto;justify-content:flex-end}
+.perseg .sg{height:40px;padding:0 13px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-weight:700;font-size:14px;color:var(--sub);cursor:pointer;white-space:nowrap}
+.perseg .sg.on.pf0{background:var(--green);border-color:var(--green);color:#fff}
+.perseg .sg.on.pf1{background:var(--blue);border-color:var(--blue);color:#fff}
+.perseg .sg.on.pf2{background:var(--red);border-color:var(--red);color:#fff}
+.perfrow .x{flex:none;color:var(--sub);background:none;border:0;font-size:21px;cursor:pointer;padding:0 4px;line-height:1}
 .dcopt .lvc.on.S,.dcopt .lvc.on.A{background:var(--blue);border-color:var(--blue);color:#fff}.dcopt .lvc.on.B{background:#5B8FC7;border-color:#5B8FC7;color:#fff}.dcopt .lvc.on.C{background:var(--orange);border-color:var(--orange);color:#fff}.dcopt .lvc.on.F{background:var(--red);border-color:var(--red);color:#fff}
 .dcin{margin-top:6px}.dcin>.row:first-child{display:none}
 .dchw{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;font-size:14px}
@@ -414,6 +424,11 @@ const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','�
 const CHAMP=['','C','H','A','M','P'];
 const LVS=['S','A','B','C','F'],LVP={S:100,A:90,B:80,C:60,F:40},LVT={S:'완벽하게 이해',A:'잘 이해',B:'대체로 이해',C:'보완 필요',F:'다시 학습 필요'};
 const PLANS=['완료','일부','미완'];
+const PERF=['완료','집에서','못함'];
+/* 오늘 주간 계획표의 그날 칸 글자를 '계획 수행' 항목 후보로 뽑기 (중복·〃·시간줄 제외) */
+function planItemsOf(sid,d){const mon=monOf(d),w=(S.weeks[sid]||{})[mon];if(!w||!w.cells)return [];const i=dowIdx(d),seen=new Set(),out=[];
+ Object.keys(w.cells).forEach(k=>{const m=k.split('_');if(+m[1]!==i)return;let t=String(w.cells[k]||'').split('\n')[0].trim();if(!t||t==='〃'||t==='"'||t==='″')return;const key=t.replace(/\s+/g,'').toLowerCase();if(seen.has(key))return;seen.add(key);out.push({r:+m[0],t});});
+ return out.sort((a,b)=>a.r-b.r).map(x=>x.t);}
 const HWSRC=['에듀플렉스','학교','개별지도'];
 const HWST=['진행 전','진행중','제출','완료','미완'];
 const DEF_TIMES=['17:40-18:30','18:30-19:00','19:00-20:00','20:00-21:00','21:00-22:00'];
@@ -596,7 +611,7 @@ function planAtt(s,d){const w=weekOf(s.id,monOf(d)),i=dowIdx(d);
  if(w&&w.att&&w.att[i]!==undefined&&w.att[i]!=='')return w.att[i];
  const p=(s.plan||{})[DOW[i]];return p&&p.in?p.in+(p.out?'-'+p.out:''):'';}
 /* 학생의 첫 기록 날 (이 날 전은 프로그램을 쓰기 전이라 계획 등원·결석으로 세지 않음) */
-function firstSeen(sid){let f='';Object.keys(S.logs).forEach(d=>{const L=S.logs[d][sid];if(L&&(L.arrive||(L.rows||[]).length||L.counsel)&&(!f||d<f))f=d;});return f;}
+function firstSeen(sid){let f='';Object.keys(S.logs).forEach(d=>{const L=S.logs[d][sid];if(L&&(L.arrive||(L.rows||[]).length||L.counsel||(Array.isArray(L.perf)&&L.perf.some(p=>p&&(p.t||p.s))))&&(!f||d<f))f=d;});return f;}
 function attState(s,d){const L=logOf(d,s.id),f=firstSeen(s.id),pl=f&&d>=f?planAtt(s,d):'',pin=(pl.match(/^\d{1,2}:\d{2}/)||[''])[0];
  if(attended(d,s.id)){if(L.arrive&&pin&&tpad(L.arrive)>addMin(pin,10))return ['지각 '+L.arrive,'att-late','late'];return ['✔ 등원'+(L.arrive?' '+L.arrive:''),'att-ok','ok'];}
  if(pl&&d<today())return ['✘ 결석','att-no','no'];return ['','',''];}
@@ -608,17 +623,20 @@ function dday(h){if(h.st==='완료')return '<span class="dd ok">완료</span>';i
  return n<0?`<span class="dd late">지남 ${-n}일</span>`:n===0?'<span class="dd soon">D-day</span>':`<span class="dd ${n<=2?'soon':''}">D-${n}</span>`;}
 
 /* 기간 기록 모으기: 주간은 weekData(s,월요일), 월간은 weekData(s,1일,말일) */
-function weekData(s,mon,end){const sun=end||addDays(mon,6),T0=today(),F=firstSeen(s.id),o={mon,sun,days:[],plan:0,att:0,attP:0,rows:[],counsel:0,counsels:[],subj:{},pl:{완료:0,일부:0,미완:0}};
- for(let d=mon;d<=sun;d=addDays(d,1)){const i=dowIdx(d),rs=rowsOf(d,s.id),L=logOf(d,s.id),a=attState(s,d),pl=planAtt(s,d);
-  if(!end&&!(F&&d>=F)){o.days.push({d,pl,a:['','',''],subj:[],pc:0,pd:0});continue;}
-  if(!end)o.days.push({d,pl,a,subj:[...new Set(rs.map(r=>r.subj).filter(Boolean))],pc:rs.filter(r=>r.plan).length,pd:rs.filter(r=>r.plan==='완료').length});
+function weekData(s,mon,end){const sun=end||addDays(mon,6),T0=today(),F=firstSeen(s.id),o={mon,sun,days:[],plan:0,att:0,attP:0,rows:[],counsel:0,counsels:[],subj:{},pl:{완료:0,일부:0,미완:0},perf:{완료:0,'집에서':0,못함:0}};
+ for(let d=mon;d<=sun;d=addDays(d,1)){const i=dowIdx(d),rs=rowsOf(d,s.id),L=logOf(d,s.id),a=attState(s,d),pl=planAtt(s,d),pf=(L&&Array.isArray(L.perf))?L.perf:[];
+  if(!end&&!(F&&d>=F)){o.days.push({d,pl,a:['','',''],subj:[],pc:0,pd:0,perfC:0,perfD:0});continue;}
+  const perfDone=pf.filter(x=>x.s==='완료'||x.s==='집에서'),perfSet=pf.filter(x=>x.s);
+  if(!end)o.days.push({d,pl,a,subj:[...new Set([...rs.map(r=>r.subj).filter(Boolean),...perfDone.map(x=>x.t).filter(Boolean)])],pc:rs.filter(r=>r.plan).length,pd:rs.filter(r=>r.plan==='완료').length,perfC:perfSet.length,perfD:perfDone.length});
   const inUse=F&&d>=F;if(pl&&inUse&&(d<T0||attended(d,s.id)))o.plan++;if(attended(d,s.id)){o.att++;if(pl)o.attP++;}
+  pf.forEach(x=>{if(o.perf[x.s]!==undefined)o.perf[x.s]++;});
   if(L&&L.counsel){o.counsel++;o.counsels.push({d,type:L.ctype||'상담',topic:L.ctopic||'',note:L.cnote||''});}
   rs.forEach(r=>{o.rows.push({...r,d});if(r.plan&&o.pl[r.plan]!==undefined)o.pl[r.plan]++;
    if(r.subj){const g=o.subj[r.subj]=o.subj[r.subj]||{n:0,sc:[],range:[],dc:[],next:[],items:[]};g.n++;g.items.push({...r,d});if(LVP[r.lv])g.sc.push(LVP[r.lv]);
     const rg=[r.book,[r.unit,r.page].filter(Boolean).join(' ')].filter(Boolean).join(' ');if(rg)g.range.push(rg);if(r.dc)g.dc.push(r.dc);if(r.next)g.next.push(r.next);}});}
  const sc=o.rows.map(r=>LVP[r.lv]).filter(Boolean);o.avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null;
- const pt=o.pl.완료+o.pl.일부+o.pl.미완;o.planRate=pt?(o.pl.완료+o.pl.일부*.5)/pt:null;
+ const pt=o.pl.완료+o.pl.일부+o.pl.미완;o.planRateDC=pt?(o.pl.완료+o.pl.일부*.5)/pt:null;
+ const pft=o.perf.완료+o.perf['집에서']+o.perf.못함;o.perfRate=pft?(o.perf.완료+o.perf['집에서'])/pft:null;o.hasPerf=pft>0;o.planRate=o.hasPerf?o.perfRate:o.planRateDC;
  o.dcN=o.rows.filter(r=>r.dc||r.lv).length;o.sa=o.rows.filter(r=>r.lv==='S'||r.lv==='A').length;
  o.cf=o.rows.filter(r=>r.lv==='C'||r.lv==='F');o.cfSubj=[...new Set(o.cf.map(r=>r.subj).filter(Boolean))];
  const ref=sun<today()?addDays(sun,1):today();o.ref=ref;
@@ -763,7 +781,8 @@ function vHelp(){return `<div class="card"><h2>사용법 · 매니저용</h2>
   <li><b>등원</b>: 학생이 입구 태블릿에서 등원을 누르면 학습일지에 등원 시각이 자동으로 들어옵니다(파란 ‘출결’ 표시). 따로 누를 것 없습니다.</li>
   <li><b>D/C(데일리 체크)</b>: 학습일지에서 학생을 누르고 ‘+ 과목 한 줄 추가’. 과목·교재·단원을 고르고, 학생이 설명하는 것을 들으며 이해도 S·A·B·C·F를 누릅니다.
    <b>D/C 내용</b>은 ‘문장 고르기’를 누르면 그 과목 문장이 나옵니다. 이해도에 맞는 줄(파란 바탕)에서 한두 개 누르고, 단원 이름이나 아이 모습을 한 마디 더해 고치면 정성 들인 문장이 됩니다. 학부모님 리포트에 그대로 나갑니다.</li>
-  <li>이해도: S 완벽 · A 잘 이해 · B 대체로 · C 보완 필요 · F 다시 학습. C·F는 리포트에서 ‘보완 지도’로 모입니다. 계획 달성은 셀프리더에 쓴 분량을 다 했는지입니다.</li>
+  <li>이해도: S 완벽 · A 잘 이해 · B 대체로 · C 보완 필요 · F 다시 학습. C·F는 리포트에서 ‘보완 지도’로 모입니다.</li>
+  <li><b>오늘 계획 수행</b>(데일리 체크 화면): D/C와 별개로, 오늘 하기로 한 공부를 <b>완료 · 집에서 · 못함</b>으로 가볍게 체크하는 칸입니다. 모든 과목을 D/C로 깊이 점검하지 못해도, 또 집에 가서 하는 과목(예: 영어 듣기)도 여기서 ‘집에서’로 남기면 빠지지 않습니다. ‘오늘 계획 불러오기’를 누르면 그날 주간 계획표 칸을 그대로 가져옵니다. 리포트의 ‘계획 수행’은 이 체크(완료·집에서 = 수행)로 계산되고, 완료·집에서 한 과목은 ‘공부한 과목’에도 함께 나옵니다.</li>
   <li><b>상담</b>을 했으면 ‘오늘 상담함’에 체크하고 주제와 내용을 적습니다. 리포트 ‘상담 내용’에 그대로 나갑니다.</li>
   <li><b>숙제</b>: 숙제함 → ‘+ 숙제 추가’. 학생 폰 ‘숙제 제출’ 화면에 바로 뜹니다. 학생이 사진을 올리면 사진이 붙고 ‘제출’이 됩니다. 사진을 눌러 보고 ‘매니저 확인’에 체크합니다(리포트에 ‘숙제 점검’으로 들어감).</li>
   <li><b>하원</b>: 태블릿 하원으로 시각이 자동으로 들어갑니다.</li></ol>
@@ -912,8 +931,13 @@ function vDc(){const d=V.date,list=dcOrder(d);if(!list.length)return '<div class
   <div class="dcchips">${list.map(x=>{const st=dcState(x,d);return `<button class="dcc ${x.id===s.id?'on':''}" data-dcs="${x.id}"><b>${esc(x.name)}</b><span class="st ${st[0]}">${st[1]}</span></button>`;}).join('')}</div></div>
  <div class="card dccard"><div class="row"><h3 style="margin:0">${esc(s.name)} <span class="note">${esc(s.grade||'')}</span></h3><span class="sp"></span>
   <span class="note">등원 ${L.arrive?`<b>${esc(L.arrive)}</b>${L.arriveAuto?' (출결)':''}`:`<button class="btn ghost sm" data-act="now" data-k="arrive">지금 등원</button>`}</span></div>
-  ${planAtt(s,d)?`<div class="note">오늘 계획 ${esc(planAtt(s,d))}</div>`:''}</div>
- <div class="card dccard"><div class="dctabs">${rows.map((x,j)=>`<button class="dct ${j===i?'on':''}" data-dcr="${j}">${esc(x.subj||'과목?')}${x.lv?` <i class="lvd lv${x.lv}">${x.lv}</i>`:''}</button>`).join('')}
+  ${planAtt(s,d)?`<div class="note">오늘 계획 ${esc(planAtt(s,d))}</div>`:''}</div>`;
+ const pf=Array.isArray(L.perf)?L.perf:[],hasWk=!!(((S.weeks[s.id]||{})[monOf(d)]||{}).cells);
+ h+=`<div class="card dccard perfc"><div class="row" style="align-items:baseline"><h3 style="margin:0">📋 오늘 계획 수행</h3><span class="note">D/C와 별개 · 집에서 할 것도 체크</span><span class="sp"></span>${hasWk?`<button class="btn ghost sm" data-perfseed="1">오늘 계획 불러오기</button>`:''}</div>`;
+ if(pf.length)h+=`<div class="perflist">${pf.map((x,j)=>`<div class="perfrow"><input class="pt" data-p="logs.${d}.${s.id}.perf.${j}.t" value="${esc(x.t||'')}" placeholder="예) 영어 듣기 · 수학 오답"><span class="perseg">${PERF.map((c,ci)=>`<button class="sg pf${ci} ${x.s===c?'on':''}" data-perf="${j}|${c}">${c}</button>`).join('')}</span><button class="x" data-perfdel="${j}" title="지우기">×</button></div>`).join('')}</div>`;
+ else h+=`<div class="bd-none" style="padding:7px 2px">오늘 할 공부를 적고 <b>완료·집에서·못함</b>을 누르세요.${hasWk?` 위 ‘오늘 계획 불러오기’로 계획표에서 가져올 수 있습니다.`:''}</div>`;
+ h+=`<div class="row" style="margin-top:7px"><button class="btn sm" data-perfadd="1">+ 항목 추가</button>${pf.length?`<span class="sp"></span><span class="note">수행 <b>${pf.filter(x=>x.s==='완료'||x.s==='집에서').length}</b> · 못함 ${pf.filter(x=>x.s==='못함').length} · 전체 ${pf.length}</span>`:''}</div></div>`;
+ h+=`<div class="card dccard"><div class="dctabs">${rows.map((x,j)=>`<button class="dct ${j===i?'on':''}" data-dcr="${j}">${esc(x.subj||'과목?')}${x.lv?` <i class="lvd lv${x.lv}">${x.lv}</i>`:''}</button>`).join('')}
   <details class="more dcadd"><summary class="dct add">+ 과목</summary><div class="morebx dcsubj">${SUBJ.map(x=>`<button class="btn ghost sm" data-dcnew="${x}">${x}</button>`).join('')}<button class="btn ghost sm" data-dcnew=" ">직접 쓰기</button></div></details></div>
   ${r?`${dlists(s.id)}<div class="dcf2"><label>과목${IL(q('subj'),'고르거나 쓰기','subjL')}</label><label>교재${IL(q('book'),'예) 쎈','bookL')}</label><label>단원 · 페이지${I(q('unit'),'예) 인수분해 P101~104')}</label></div>
   <div class="dcl">CHAMP</div><div class="dcopt">${CHAMP.slice(1).map(c=>`<button class="ch ${r.champ===c?'on':''}" data-rset="${i}|champ|${c}">${c}</button>`).join('')}</div>
@@ -1090,7 +1114,7 @@ function rptSheetM(s,D,R){const mo=+D.ym.slice(5),P=D.P,pmo=+prevYm(D.ym).slice(
  ${sum?`<div class="mc-sum"><small>이번 달 한 줄</small>${esc(sum)}</div>`:'<div class="mc-gap"></div>'}
  <div class="mc-kpi">
   ${K('등원',D.plan?D.attP+'/'+D.plan+'일':D.att+'일',cmpTag(D.att,pv(P,P.att),false,'일'))}
-  ${K('계획 달성',pctS(D.planRate),cmpTag(D.planRate,pv(P,P.planRate),true))}
+  ${K(D.hasPerf?'계획 수행':'계획 달성',pctS(D.planRate),cmpTag(D.planRate,pv(P,P.planRate),true))}
   ${K('평균 이해도',D.avg===null?'-':Math.round(D.avg)+'%',cmpTag(D.avg,pv(P,P.avg),false,'%p'))}
   ${K('숙제 완료',pctS(D.hwPct),D.hwLateList.length?'<span style="color:var(--red);font-weight:700">▼ 밀린 숙제 '+D.hwLateList.length+'건</span>':D.hwDue.length?cmpTag(D.hwPct,pv(P,P.hwPct),true):'<span class="note">마감 숙제 없음</span>',D.hwLate)}
  </div>
@@ -1118,7 +1142,7 @@ function rptTextM(s,D,R){const mo=+D.ym.slice(5),P=D.P,pmo=+prevYm(D.ym).slice(5
  if(sum)L.push('■ 한 줄 총평',' '+sum,'');
  if(G.length){L.push(`■ ${pmo}월 목표 → 결과`);G.forEach((g,i)=>L.push(` · ${g} — ${gTxt(gc[i])}`));L.push('');}
  L.push('■ 이번 달 한눈에',` · 등원 ${D.plan?D.attP+'/'+D.plan+'일':D.att+'일'}${cmpTxt(D.att,pv(P,P.att),false,'일')}`);
- if(D.planRate!==null)L.push(` · 계획 달성 ${pctS(D.planRate)}${cmpTxt(D.planRate,pv(P,P.planRate),true)}`);
+ if(D.planRate!==null)L.push(` · ${D.hasPerf?'계획 수행':'계획 달성'} ${pctS(D.planRate)}${cmpTxt(D.planRate,pv(P,P.planRate),true)}`);
  if(D.avg!==null)L.push(` · 평균 이해도 ${Math.round(D.avg)}%${cmpTxt(D.avg,pv(P,P.avg),false,'%p')}`);
  if(D.hwDue.length)L.push(` · 숙제 완료 ${pctS(D.hwPct)} (마감 ${D.hwDue.length}건 중 ${D.hwDone}건)`+(D.hwLate?`, 밀린 숙제 ${D.hwLate}건`:''));
  const hb=[['계획 스스로 지킨 비율',pv(P,P.planRate),D.planRate],['배운 내용 설명 S·A 비율',pv(P,P.saPct),D.saPct],['정리·암기·문제풀이(A·M·P) 비율',pv(P,D.P.champ.amp),D.champ.amp]].filter(x=>x[2]!==null&&x[2]!==undefined);
@@ -1139,19 +1163,19 @@ function autoBad(D){const r=subjRank(D);if(r.length>=2&&r.at(-1)[1]<80){const g=
 /* 보완할 점(월간): 이해도 가장 낮은 과목 + 그 과목 D/C '다음 할 일', 없으면 숙제·계획 */
 function autoBadM(D){const r=subjRank(D);if(r.length>=2&&r.at(-1)[1]<85){const g=r.at(-1)[2];return `${r.at(-1)[0]} 이해도 ${lvOf(r.at(-1)[1])}(${Math.round(r.at(-1)[1])}%)`+(g.next.length?`, 다음 달 보완: ${g.next.at(-1)}`:', 다음 달 집중 보완 예정');}
  if(D.hwLateList&&D.hwLateList.length)return `밀린 숙제 ${D.hwLateList.length}건, 다음 달 초 우선 마무리`;
- if(D.planRate!==null&&D.planRate<0.9)return `계획 달성 ${Math.round(D.planRate*100)}%, 계획을 끝까지 지키는 습관 다지기`;return '';}
+ if(D.planRate!==null&&D.planRate<0.9)return `${D.hasPerf?'계획 수행':'계획 달성'} ${Math.round(D.planRate*100)}%, 계획을 끝까지 지키는 습관 다지기`;return '';}
 /* 다음 주 계획(주간): 과목마다 D/C에 적은 가장 최근 '다음 할 일' */
 function autoPlanW(D){return Object.entries(D.subj).filter(([k,g])=>g.next.length).slice(0,3).map(([k,g])=>`${k} ${g.next.at(-1)}`).join(', ');}
 /* 다음 달 목표 초안(월간): 기록에서 2~3개 */
 function autoGoalsM(D){const G=[],r=subjRank(D);
  if(r.length){const w=r.at(-1),a=Math.round(w[1]);if(a<95)G.push(`${w[0]} 이해도 ${a<85?85:95}% 이상 (이번 달 ${a}%)`);}
  if(D.hwDue&&D.hwDue.length&&D.hwPct!==null&&D.hwPct<0.9)G.push(`숙제 완료 90% 이상 (이번 달 ${Math.round(D.hwPct*100)}%)`);
- if(D.planRate!==null&&D.planRate<0.95)G.push(`계획 달성 95% 이상 (이번 달 ${Math.round(D.planRate*100)}%)`);
+ if(D.planRate!==null&&D.planRate<0.95)G.push(`${D.hasPerf?'계획 수행':'계획 달성'} 95% 이상 (이번 달 ${Math.round(D.planRate*100)}%)`);
  const ex=(D.next||[]).find(x=>/시험|고사|평가/.test(x[1]||''));if(ex)G.push(`${mdw(ex[0])} ${ex[1]} 대비 계획 끝까지 지키기`);
  if(G.length<2)G.push('등원 시간 100% 지키기');if(G.length<3&&D.saPct!==null&&D.saPct<0.9)G.push('배운 내용 스스로 설명(S·A) 90% 이상');
  return G.slice(0,3);}
 function mgLines(D){const L=[];
- L.push(`✔ 등원 ${D.att}일, D/C(배운 내용 직접 설명하기) 점검 ${D.dcN}회`+(D.planRate!==null?`, 계획 달성률 ${Math.round(D.planRate*100)}%`:''));
+ L.push(`✔ 등원 ${D.att}일, D/C(배운 내용 직접 설명하기) 점검 ${D.dcN}회`+(D.planRate!==null?`, ${D.hasPerf?'계획 수행률':'계획 달성률'} ${Math.round(D.planRate*100)}%`:''));
  if(D.sa||D.cf.length)L.push(`✔ 이해도 S·A ${D.sa}회`+(D.cf.length?`, 보완 지도 대상 ${D.cf.length}건 (${D.cfSubj.join(', ')})`:''));
  const x=[];if(D.counsel)x.push(`학습 상담 ${D.counsel}회`);if(D.hwDue.length||D.hwOk)x.push(`숙제 점검 ${D.hwOk}건`+(D.hwPh?` (사진 제출 ${D.hwPh}장)`:''));
  const nx=Object.values(D.subj).filter(g=>g.next.length).length;if(nx)x.push(`과목별 다음 학습 계획 ${nx}건 수립`);
@@ -1185,7 +1209,7 @@ function rptSheet(s,D,R){const good=R.good||autoGood(D),bad=R.bad||autoBad(D),ho
  <div class="rp-who"><span><b>학생</b>${esc(s.name)}</span><span><b>학교</b>${esc(s.school||'-')}</span><span><b>학년</b>${esc(s.grade||'-')}</span><span><b>담당</b>${esc(s.teacher||S.settings.manager||'-')}</span></div>
  <h4>① 이번 주 한눈에</h4>
  <div class="rp-kpi"><div><div class="k">등원</div><b>${D.plan?D.attP+'/'+D.plan+'일':D.att+'일'}</b>${D.plan?'계획 등원 '+D.plan+'일 기준':'주간 계획표 미작성'}</div>
-  <div><div class="k">계획 달성</div><b>${D.planRate===null?'-':Math.round(D.planRate*100)+'%'}</b>완료 ${D.pl.완료} · 일부 ${D.pl.일부} · 미완 ${D.pl.미완}</div>
+  <div><div class="k">${D.hasPerf?'계획 수행':'계획 달성'}</div><b>${D.planRate===null?'-':Math.round(D.planRate*100)+'%'}</b>${D.hasPerf?`완료 ${D.perf.완료} · 집에서 ${D.perf['집에서']} · 못함 ${D.perf.못함}`:`완료 ${D.pl.완료} · 일부 ${D.pl.일부} · 미완 ${D.pl.미완}`}</div>
   <div><div class="k">평균 이해도</div><b>${D.avg===null?'-':Math.round(D.avg)+'%'}</b>${diff===null?'지난주 기록 없음':Math.abs(diff)<0.5?'지난주와 같음':`<span style="color:${diff>=0?'var(--green)':'var(--red)'};font-weight:700">${diff>=0?'▲':'▼'} ${Math.abs(Math.round(diff))}%p 지난주 대비</span>`}</div>
   <div><div class="k">숙제 완료</div><b class="${/밀림/.test(hwRate)?'bad':''}">${hwRate}</b>${D.hwDue.length?`마감 ${D.hwDue.length}건 중 ${D.hwDone}건 완료`:'이번 주 마감 숙제 없음'}${D.hwLate?` · <span style="color:var(--red);font-weight:700">밀린 ${D.hwLate}건</span>`:''}</div></div>
  <div class="rp-mg">${D.att||D.rows.length?mgLines(D).map(esc).join('<br>'):'✔ 이번 주 학습 기록이 없습니다.'}</div>
@@ -1195,7 +1219,7 @@ function rptSheet(s,D,R){const good=R.good||autoGood(D),bad=R.bad||autoBad(D),ho
   <tr class="act1"><td class="l">계획 등원</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td>${esc(x.pl)}</td>`).join('')}<td><b>${D.plan?D.plan+'일':'-'}</b></td></tr>
   <tr><td class="l">실제 등원</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td class="${x.a[1]}">${esc(x.a[0])}</td>`).join('')}<td><b>${D.att}일</b></td></tr>
   <tr><td class="l">공부한 과목</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td style="font-size:11.5px">${esc(x.subj.join(' · '))}</td>`).join('')}<td></td></tr>
-  <tr><td class="l">계획 달성</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td>${x.pc?'완료 '+x.pd+'/'+x.pc:''}</td>`).join('')}<td><b>${D.pl.완료+D.pl.일부+D.pl.미완?'완료 '+D.pl.완료+'/'+(D.pl.완료+D.pl.일부+D.pl.미완):''}</b></td></tr></table></div>
+  <tr><td class="l">${D.hasPerf?'계획 수행':'계획 달성'}</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td>${D.hasPerf?(x.perfC?x.perfD+'/'+x.perfC:''):(x.pc?'완료 '+x.pd+'/'+x.pc:'')}</td>`).join('')}<td><b>${D.hasPerf?((D.perf.완료+D.perf['집에서']+D.perf.못함)?(D.perf.완료+D.perf['집에서'])+'/'+(D.perf.완료+D.perf['집에서']+D.perf.못함):''):(D.pl.완료+D.pl.일부+D.pl.미완?'완료 '+D.pl.완료+'/'+(D.pl.완료+D.pl.일부+D.pl.미완):'')}</b></td></tr></table></div>
  <h4>③ 과목별 공부 내용 · 점검</h4>
  ${sub.length?`<table class="sj"><tr><th style="width:74px">날짜</th><th style="width:170px">교재 · 단원</th><th style="width:58px">CHAMP</th><th style="width:48px">계획</th><th style="width:44px">이해도</th><th>점검 내용 (D/C · 선생님 확인)</th></tr>
   ${sub.map(([k,g])=>{const a=avg(g.sc),col=a===null?'#ccc':a<70?'var(--red)':a<90?'var(--orange)':'var(--blue)';
@@ -1214,7 +1238,7 @@ function rptSheet(s,D,R){const good=R.good||autoGood(D),bad=R.bad||autoBad(D),ho
  <div class="rp-f">에듀플렉스 ${esc(S.settings.center||'')}   ·   자기주도학습 관리 리포트</div></div>`;}
 function rptText(s,D,R){const good=R.good||autoGood(D),bad=R.bad||autoBad(D),home=R.home||HOME_DEF,L=[];
  L.push(`[에듀플렉스 ${S.settings.center||''}] ${s.name} 학생 주간 학습 리포트 (${md(D.mon)}~${md(D.sun)})`,'');
- L.push('■ 이번 주 한눈에',` · 등원 ${D.plan?D.attP+'/'+D.plan+'일':D.att+'일'}`+(D.planRate!==null?` · 계획 달성 ${Math.round(D.planRate*100)}%`:'')+(D.avg!==null?` · 평균 이해도 ${Math.round(D.avg)}%`:''));
+ L.push('■ 이번 주 한눈에',` · 등원 ${D.plan?D.attP+'/'+D.plan+'일':D.att+'일'}`+(D.planRate!==null?` · ${D.hasPerf?'계획 수행':'계획 달성'} ${Math.round(D.planRate*100)}%`:'')+(D.avg!==null?` · 평균 이해도 ${Math.round(D.avg)}%`:''));
  if(D.hwDue.length||D.hwLate)L.push(` · 숙제 ${D.hwDue.length?'마감 '+D.hwDue.length+'건 중 '+D.hwDone+'건 완료':''}${D.hwLate?(D.hwDue.length?', ':'')+'밀린 숙제 '+D.hwLate+'건':''}`);
  L.push('','■ 학원 관리 내역',...mgLines(D).map(x=>' '+x));
  const sub=Object.entries(D.subj);if(sub.length){L.push('','■ 과목별 학습');sub.forEach(([k,g])=>{const a=avg(g.sc);L.push(` · ${k} ${g.n}회${a!==null?', 이해도 '+lvOf(a):''}${g.range.length?' — '+[...new Set(g.range)].slice(-2).join(', '):''}`);});}
@@ -1316,6 +1340,10 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
  if(d.dcr!==undefined){V.dcr=+d.dcr;render();return;}
  if(d.dcnew){const L=logRec(V.date,V.sid);L.rows.push({subj:d.dcnew.trim(),book:'',unit:'',champ:'',plan:'',lv:'',dc:'',next:''});V.dcr=L.rows.length-1;save();render();return;}
  if(d.rset){const[ri,k,v]=d.rset.split('|'),r=logRec(V.date,V.sid).rows[+ri];if(r){r[k]=r[k]===v?'':v;save();render();}return;}
+ if(d.perfadd){const L=logRec(V.date,V.sid);L.perf=Array.isArray(L.perf)?L.perf:[];L.perf.push({t:'',s:''});save();render();return;}
+ if(d.perfdel!==undefined){const L=logRec(V.date,V.sid);if(Array.isArray(L.perf)){const x=L.perf[+d.perfdel];if(x&&String(x.t||'').trim()&&!confirm('이 항목을 지울까요?'))return;L.perf.splice(+d.perfdel,1);}save();render();return;}
+ if(d.perf){const[pi,v]=d.perf.split('|'),L=logRec(V.date,V.sid);L.perf=Array.isArray(L.perf)?L.perf:[];const x=L.perf[+pi];if(x){x.s=x.s===v?'':v;save();render();}return;}
+ if(d.perfseed){const L=logRec(V.date,V.sid);L.perf=Array.isArray(L.perf)?L.perf:[];const have=new Set(L.perf.map(x=>String(x.t||'').replace(/\s+/g,'').toLowerCase()));planItemsOf(V.sid,V.date).forEach(t=>{const key=t.replace(/\s+/g,'').toLowerCase();if(!have.has(key)){have.add(key);L.perf.push({t,s:''});}});save();render();return;}
  if(d.dcpick!==undefined){V.dcp=V.dcp===+d.dcpick?null:+d.dcpick;render();return;}
  if(d.dcadd){const[ri,g,j]=d.dcadd.split('|'),r=logRec(V.date,V.sid).rows[+ri];if(r){dcAppend(r,g,dcList(r.subj,g)[+j]);save();render();}return;}
  if(d.rdel!==undefined){V.dcp=null;const L=logRec(V.date,V.sid),r=L.rows[+d.rdel];if((r.dc||r.book||r.unit)&&!confirm('이 줄을 지울까요?'))return;L.rows.splice(+d.rdel,1);save();render();return;}
@@ -1429,7 +1457,7 @@ function clRun(fn,...a){return new Promise((ok,no)=>google.script.run.withSucces
 const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='file'&&a.id!=='clPw';};
 /* 서버 기록과 내 기록 합치기: 기준(since) 이후 내가 고친 단위는 내 것, 나머지는 서버 것 */
 /* 빈 학습일지(과목·D/C·상담 모두 빔) 판별 — 출결 자동 등원만으로 갓 만들어진 일지 구분용 */
-function logBlank(x){if(!x)return true;const rs=Array.isArray(x.rows)?x.rows:[];if(rs.some(r=>r&&['subj','book','unit','champ','plan','lv','dc','next'].some(f=>String(r[f]||'').trim())))return false;return !x.counsel&&!String(x.cnote||'').trim()&&!String(x.ctype||'').trim();}
+function logBlank(x){if(!x)return true;const rs=Array.isArray(x.rows)?x.rows:[];if(rs.some(r=>r&&['subj','book','unit','champ','plan','lv','dc','next'].some(f=>String(r[f]||'').trim())))return false;const pf=Array.isArray(x.perf)?x.perf:[];if(pf.some(p=>p&&(String(p.t||'').trim()||p.s)))return false;return !x.counsel&&!String(x.cnote||'').trim()&&!String(x.ctype||'').trim();}
 function clApply(srvU,since){const cur=strU(units(S)),srv=strU(srvU),M={};let mine=0;
  /* 삭제는 삭제표시(tomb)가 있는 유닛만 반영. 서버엔 있는데 내겐 없는 건(저장 끊김 등) 지우지 않고 서버 기록으로 되살림 */
  const myTomb=Object.assign({},(S.tomb)||{}),srvTomb=(srvU['T|tomb']&&typeof srvU['T|tomb']==='object')?srvU['T|tomb']:{},
