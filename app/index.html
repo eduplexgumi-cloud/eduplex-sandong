@@ -338,6 +338,12 @@ th{font-size:12.5px}
 .bd-ev .x{color:var(--sub);background:none;border:0;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
 .bd-ev.ro .tag{background:#FFF1DE;color:#B5651D}
 .bd-ev .rotx{flex:1;font-size:14px;color:var(--ink);padding:4px 2px}
+.bd-ev.cs{flex-direction:column;align-items:stretch;gap:5px}
+.cs-row1{display:flex;align-items:center;gap:7px}
+.cs-row1 input{border:0;border-bottom:1px solid var(--line);font-size:14px;flex:1;padding:4px 2px;background:transparent;color:var(--ink)}
+.cs-row2{display:flex;gap:7px;padding-left:2px}
+.cs-staff{width:116px;flex:none;border:1px solid var(--line);border-radius:7px;padding:5px 7px 5px 9px;font-size:13px;font-weight:700;color:var(--ink);background:#fff}
+.cs-memo{flex:1;min-width:0;border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:13px;color:var(--ink);background:#fff}
 .bd-none{color:var(--sub);font-size:13px}
 .bd-add{display:flex;gap:8px;margin-top:12px}
 .qf{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0 3px;padding:7px 9px;background:var(--soft);border-radius:9px}
@@ -828,20 +834,26 @@ function dcPanel(r,i){const hg={S:'good',A:'good',B:'mid',C:'low',F:'low'}[r.lv]
 let SCHOOL_EV=[];
 function loadSchoolEv(){fetch('school.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.events)){SCHOOL_EV=j.events;if(typeof S!=='undefined'&&S&&typeof render==='function'&&V&&V.nav==='board')render();}}).catch(()=>{});}
 function evText(e){return (e.school?esc(e.school)+' ':'')+esc(e.title||'(제목 없음)');}
+const STAFF_COLORS=['#1B5FB0','#1E8E5A','#C0392B','#8E44AD','#B9770E','#117A8B','#CB3B7D'];
+function staffColor(n){n=(n||'').trim();if(!n)return '#1B5FB0';let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return STAFF_COLORS[h%STAFF_COLORS.length];}
+function staffNames(){const set=new Set();if(S.settings&&S.settings.manager)set.add(S.settings.manager.trim());(S.students||[]).forEach(s=>{if(s.teacher&&s.teacher.trim())set.add(s.teacher.trim());});(S.events||[]).forEach(e=>{if(e.staff&&e.staff.trim())set.add(e.staff.trim());});return [...set].filter(Boolean);}
 function evOn(d){const own=(S.events||[]).map((e,i)=>({...e,_i:i})).filter(e=>e.date===d);
  const sch=(SCHOOL_EV||[]).filter(e=>e.date===d).map(e=>({type:'학사일정',title:e.title,school:e.school||'',_ro:true}));
  return own.concat(sch);}
 function bdAtt(d){const exp=[],extra=[];act().forEach(s=>{const pl=planAtt(s,d),arr=attended(d,s.id);if(pl)exp.push({s,arr,pl});else if(arr)extra.push({s});});return {exp,extra};}
-function evRow(e){const c=e.type==='상담';
+function evRow(e){
  if(e._ro)return `<div class="bd-ev ro"><span class="tag tag-s">학교</span><span class="rotx">${evText(e)}</span></div>`;
- return `<div class="bd-ev"><span class="tag ${c?'tag-c':'tag-s'}">${c?'상담':'일정'}</span><input data-p="events.${e._i}.title" value="${esc(e.title||'')}" placeholder="${c?'예) 김하동 학부모 상담 19:00':'예) 기말고사 시작 · 휴원 · 설명회'}"><button class="x" data-evdel="${e._i}" title="지우기">×</button></div>`;}
+ if(e.type==='상담'){const col=staffColor(e.staff);
+  return `<div class="bd-ev cs"><div class="cs-row1"><span class="tag tag-c">상담</span><input data-p="events.${e._i}.title" value="${esc(e.title||'')}" placeholder="예) 김하동 학부모 상담 19:00"><button class="x" data-evdel="${e._i}" title="지우기">×</button></div>`
+   +`<div class="cs-row2"><input class="cs-staff" style="border-left:4px solid ${col}" list="staffDL" data-p="events.${e._i}.staff" value="${esc(e.staff||'')}" placeholder="담당자"><input class="cs-memo" data-p="events.${e._i}.memo" value="${esc(e.memo||'')}" placeholder="메모 (상담 내용·결과 등)"></div></div>`;}
+ return `<div class="bd-ev"><span class="tag tag-s">일정</span><input data-p="events.${e._i}.title" value="${esc(e.title||'')}" placeholder="예) 기말고사 시작 · 휴원 · 설명회"><button class="x" data-evdel="${e._i}" title="지우기">×</button></div>`;}
 function vBoard(){
  V.ym=V.ym||today().slice(0,7);V.bday=V.bday||today();
  const T=today();
  /* 오늘 한눈에 */
  const ta=bdAtt(T),tev=evOn(T),tc=tev.filter(e=>e.type==='상담'),ts=tev.filter(e=>e.type!=='상담'),arrN=ta.exp.filter(x=>x.arr).length;
  const chips=ta.exp.map(x=>`<span class="${x.arr?'done':'wait'}">${esc(x.s.name)}</span>`).join(', ');
- let h=`<div class="bd"><div class="bd-today">`;
+ let h=`<div class="bd"><datalist id="staffDL">${staffNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="bd-today">`;
  h+=`<div class="bd-card"><div class="cap">📅 오늘 등원</div><div class="big"><b>${arrN}</b> / ${ta.exp.length}명 <span style="font-size:12px;color:var(--sub);font-weight:600">도착/예정</span></div><div class="nm">${ta.exp.length?chips:'<span class="wait">등원 예정 없음</span>'}${ta.extra.length?` <span class="done">+${ta.extra.map(x=>esc(x.s.name)).join(', ')}</span>`:''}</div></div>`;
  h+=`<div class="bd-card"><div class="cap">💬 오늘 상담</div><div class="big"><b>${tc.length}</b>건</div><div class="ev">${tc.length?tc.map(e=>esc(e.title||'(제목 없음)')).join('<br>'):'<span class="bd-none">없음</span>'}</div></div>`;
  h+=`<div class="bd-card"><div class="cap">🏫 오늘 학사일정</div><div class="big"><b>${ts.length}</b>건</div><div class="ev">${ts.length?ts.map(e=>evText(e)).join('<br>'):'<span class="bd-none">없음</span>'}</div></div>`;
@@ -858,10 +870,11 @@ function vBoard(){
   h+=`<div class="${cls}" data-evday="${d}"><div class="dn">${dn}</div>`;
   const nc=a.exp.length+a.extra.length;
   if(nc)h+=`<div class="cnt">${nc}명 등원</div>`;
-  ev.forEach(e=>{h+=`<div class="cev ${e.type==='상담'?'c':'s'}" title="${esc((e.school?e.school+' ':'')+(e.title||''))}">${e.type==='상담'?'💬 ':'🏫 '}${evText(e)}</div>`;});
+  ev.forEach(e=>{const isC=e.type==='상담';const sty=isC?` style="color:${staffColor(e.staff)}"`:'';h+=`<div class="cev ${isC?'c':'s'}"${sty} title="${esc((e.staff?'['+e.staff+'] ':'')+(e.school?e.school+' ':'')+(e.title||''))}">${isC?'💬 ':'🏫 '}${evText(e)}</div>`;});
   h+=`</div>`;}
  h+=`</div></div>`;
- h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 그날 등원 인원 · <b style="color:var(--blue)">💬 상담</b> · <b style="color:var(--orange)">🏫 학사일정</b> · 날짜를 누르면 등원 명단</div>`;
+ const mstaff=[...new Set((S.events||[]).filter(e=>e.type==='상담'&&(e.date||'').slice(0,7)===ym&&e.staff&&e.staff.trim()).map(e=>e.staff.trim()))];
+ h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 그날 등원 인원 · <b style="color:var(--blue)">💬 상담</b>(담당자별 색) · <b style="color:var(--orange)">🏫 학사일정</b> · 날짜를 누르면 등원 명단${mstaff.length?`<br>상담 담당: ${mstaff.map(n=>`<b style="color:${staffColor(n)}">● ${esc(n)}</b>`).join('&nbsp; ')}`:''}</div>`;
  h+=`</div><div class="bd-main">`;
  /* 날짜 상세 */
  const d=V.bday,da=bdAtt(d),dev=evOn(d),dc=dev.filter(e=>e.type==='상담'),ds=dev.filter(e=>e.type!=='상담');
@@ -1285,7 +1298,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
  const t=e.target.closest('button,[data-sid]');if(!t)return;const d=t.dataset;
  if(d.uz){const L=[0.9,1,1.12,1.25,1.4,1.55];let i=L.indexOf(uzGet());if(i<0)i=2;i=Math.max(0,Math.min(L.length-1,i+(d.uz==='+'?1:-1)));try{localStorage.setItem('eduplex_uz',String(L[i]));}catch(_){}uzApply();return;}
  if(d.nav){V.nav=d.nav;render();window.scrollTo(0,0);return;}
- if(d.evadd){S.events=S.events||[];S.events.push({id:uid(),date:V.bday||today(),type:d.evadd,title:'',memo:''});save();render();return;}
+ if(d.evadd){S.events=S.events||[];S.events.push({id:uid(),date:V.bday||today(),type:d.evadd,title:'',staff:'',memo:''});save();render();return;}
  if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){if((ev.title||'').trim()&&!confirm('이 일정을 지울까요?'))return;S.events.splice(i,1);save();render();}return;}
  if(d.tkadd){S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:'',done:false});save();render();return;}
  if(d.tkdel!==undefined){const i=+d.tkdel,tk=(S.tasks||[])[i];if(tk){if((tk.text||'').trim()&&!confirm('이 할 일을 지울까요?'))return;S.tasks.splice(i,1);save();render();}return;}
