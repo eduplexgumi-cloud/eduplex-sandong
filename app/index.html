@@ -1325,9 +1325,9 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
  if(d.uz){const L=[0.9,1,1.12,1.25,1.4,1.55];let i=L.indexOf(uzGet());if(i<0)i=2;i=Math.max(0,Math.min(L.length-1,i+(d.uz==='+'?1:-1)));try{localStorage.setItem('eduplex_uz',String(L[i]));}catch(_){}uzApply();return;}
  if(d.nav){V.nav=d.nav;render();window.scrollTo(0,0);return;}
  if(d.evadd){S.events=S.events||[];S.events.push({id:uid(),date:V.bday||today(),type:d.evadd,title:'',staff:'',memo:''});save();render();return;}
- if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){if((ev.title||'').trim()&&!confirm('이 일정을 지울까요?'))return;S.events.splice(i,1);save();render();}return;}
+ if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){if((ev.title||'').trim()&&!confirm('이 일정을 지울까요?'))return;if(ev.id!=null)delUnit('V|'+ev.id);S.events.splice(i,1);save();render();}return;}
  if(d.tkadd){S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:'',done:false});save();render();return;}
- if(d.tkdel!==undefined){const i=+d.tkdel,tk=(S.tasks||[])[i];if(tk){if((tk.text||'').trim()&&!confirm('이 할 일을 지울까요?'))return;S.tasks.splice(i,1);save();render();}return;}
+ if(d.tkdel!==undefined){const i=+d.tkdel,tk=(S.tasks||[])[i];if(tk){if((tk.text||'').trim()&&!confirm('이 할 일을 지울까요?'))return;if(tk.id!=null)delUnit('K|'+tk.id);S.tasks.splice(i,1);save();render();}return;}
  if(d.dayfill){const[si,dy]=d.dayfill.split('|'),st=S.students[+si];if(st){st.plan=st.plan||{};if(st.plan[dy]&&st.plan[dy].in)delete st.plan[dy];else st.plan[dy]={in:st.defIn||'17:40',out:st.defOut||'22:00'};save();render();}return;}
  if(d.mstamp){const ta=t.closest('.memoc')?.querySelector('textarea');if(ta){const n=new Date(),tag=`[${n.getMonth()+1}/${n.getDate()}] `,old=ta.value;ta.value=tag+(old?'\n'+old:'');ta.focus();ta.setSelectionRange(tag.length,tag.length);ta.scrollTop=0;ta.dispatchEvent(new Event('input',{bubbles:true}));}return;}
  if(d.go){V.nav=d.go;render();return;}
@@ -1440,17 +1440,17 @@ function uzGet(){let v=NaN;try{v=parseFloat(localStorage.getItem('eduplex_uz'));
 function uzApply(){const v=uzGet();document.body.style.setProperty('--uz',v);const e=$('uzv');if(e)e.textContent=Math.round(v*100)+'%';}
 uzApply();
 /* ═════════ 함께 쓰는 주소 모드 (구글 저장) ═════════ */
-const ARRK={students:'S',hw:'H',pa:'P',ex:'E'};
+const ARRK={students:'S',hw:'H',pa:'P',ex:'E',events:'V',tasks:'K'};
 function units(x){const U={};Object.keys(x||{}).forEach(k=>{const v=x[k];
  if(k==='logs')Object.keys(v||{}).forEach(d=>Object.keys(v[d]||{}).forEach(s=>{U['L|'+d+'|'+s]=v[d][s];}));
  else if(k==='weeks'||k==='rpt')Object.keys(v||{}).forEach(s=>Object.keys(v[s]||{}).forEach(m=>{U[(k==='weeks'?'W|':'R|')+s+'|'+m]=v[s][m];}));
  else if(ARRK[k]&&Array.isArray(v))v.forEach((o,i)=>{U[ARRK[k]+'|'+(o&&o.id!=null?o.id:'#'+i)]=o;});
  else U['T|'+k]=v;});return U;}
-function build(U){const x={students:[],logs:{},weeks:{},hw:[],pa:[],ex:[],rpt:{}},A={S:'students',H:'hw',P:'pa',E:'ex'};
+function build(U){const x={students:[],logs:{},weeks:{},hw:[],pa:[],ex:[],rpt:{},events:[],tasks:[]},A={S:'students',H:'hw',P:'pa',E:'ex',V:'events',K:'tasks'};
  Object.keys(U).forEach(k=>{const t=k[0],r=k.slice(2),v=U[k],j=r.indexOf('|');
   if(t==='L'){const d=r.slice(0,j);(x.logs[d]=x.logs[d]||{})[r.slice(j+1)]=v;}
   else if(t==='W'||t==='R'){const o=t==='W'?x.weeks:x.rpt,s2=r.slice(0,j);(o[s2]=o[s2]||{})[r.slice(j+1)]=v;}
-  else if(A[t])x[A[t]].push(v);else if(t==='T')x[r]=v;});return x;}
+  else if(A[t])x[A[t]].push(v);else if(t==='T'){if(r!=='events'&&r!=='tasks')x[r]=v;}});return x;}
 const strU=U=>{const o={};Object.keys(U).forEach(k=>{if(U[k]!==undefined)o[k]=JSON.stringify(U[k]);});return o;};
 const CL={pw:'',ver:0,base:{},busy:false,t:null,ok:false};
 function clStat(m,c){const e=$('clst');if(e){e.textContent=m;e.className='clst '+(c||'');}}
