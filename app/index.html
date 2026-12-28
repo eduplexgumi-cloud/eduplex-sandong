@@ -322,7 +322,7 @@ th{font-size:12.5px}
 .cal .dows{font-size:12.5px}.cal .dows div{padding:9px 0}.cal .dows .sat{color:var(--blue)}.cal .dows .sun{color:var(--red)}
 .cal .grid{display:grid;grid-template-columns:repeat(7,1fr)}
 .cal .cell{min-height:118px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:8px 8px 9px;cursor:pointer;position:relative;background:#fff}
-.cal .cnt{font-size:12.5px;color:var(--sub);margin-top:4px}
+.cal .cnt{font-size:12.5px;color:var(--sub);margin-top:4px}.cal .cnt.plan{color:#aeb6c2}
 .cal .cev{font-size:12.5px;line-height:1.4;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .cal .cev.c{color:var(--blue)}.cal .cev.s{color:var(--orange)}
 .cal .cell:nth-child(7n+1){border-left:0}
@@ -888,14 +888,15 @@ function vBoard(){
  for(let dn=1;dn<=last;dn++){const d=ym+'-'+String(dn).padStart(2,'0'),i=dowIdx(d),a=bdAtt(d),ev=evOn(d);
   const cls=['cell',i===5?'sat':'',i===6?'sun':'',d===T?'today':'',d===V.bday?'sel':''].filter(Boolean).join(' ');
   h+=`<div class="${cls}" data-evday="${d}"><div class="dn">${dn}</div>`;
-  const nc=a.exp.length+a.extra.length;
-  if(nc)h+=`<div class="cnt">${nc}명 등원</div>`;
+  const att=a.exp.filter(x=>x.arr).length+a.extra.length,fut=d>T;
+  if(fut){if(a.exp.length)h+=`<div class="cnt plan">${a.exp.length}명 예정</div>`;}
+  else if(att)h+=`<div class="cnt">${att}명 등원</div>`;
   ev.forEach(e=>{const isC=e.type==='상담';const sty=isC?` style="color:${staffColor(e.staff)}"`:'';h+=`<div class="cev ${isC?'c':'s'}"${sty} title="${esc((e.staff?'['+e.staff+'] ':'')+(e.school?e.school+' ':'')+(e.title||''))}">${isC?'💬 ':'🏫 '}${evText(e)}</div>`;});
   h+=`</div>`;}
  const trail=(7-(lead+last)%7)%7;for(let i=0;i<trail;i++)h+=`<div class="cell off"></div>`;
  h+=`</div></div>`;
  const mstaff=[...new Set((S.events||[]).filter(e=>e.type==='상담'&&(e.date||'').slice(0,7)===ym&&e.staff&&e.staff.trim()).map(e=>e.staff.trim()))];
- h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 그날 등원 인원 · <b style="color:var(--blue)">💬 상담</b>(담당자별 색) · <b style="color:var(--orange)">🏫 학사일정</b> · 날짜를 누르면 등원 명단${mstaff.length?`<br>상담 담당: ${mstaff.map(n=>`<b style="color:${staffColor(n)}">● ${esc(n)}</b>`).join('&nbsp; ')}`:''}</div>`;
+ h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 오늘·지난 날은 실제 등원 인원, 앞날은 예정 인원 · <b style="color:var(--blue)">💬 상담</b>(담당자별 색) · <b style="color:var(--orange)">🏫 학사일정</b> · 날짜를 누르면 등원 명단${mstaff.length?`<br>상담 담당: ${mstaff.map(n=>`<b style="color:${staffColor(n)}">● ${esc(n)}</b>`).join('&nbsp; ')}`:''}</div>`;
  h+=`</div><div class="bd-main">`;
  /* 날짜 상세 */
  const d=V.bday,da=bdAtt(d),dev=evOn(d),dc=dev.filter(e=>e.type==='상담'),ds=dev.filter(e=>e.type!=='상담');
