@@ -282,9 +282,22 @@ th{font-size:12.5px}
  .rp .exk{display:block;margin-top:4px}
 }
 /* ── 대시보드 달력 (2026-12-28) ── */
-.bd{max-width:880px;margin:0 auto}
-.bd-today{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:14px}
+.bd{max-width:1180px;margin:0 auto}
+.bd-today{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
 @media(max-width:620px){.bd-today{grid-template-columns:1fr}}
+.bd-main{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.bd-main{grid-template-columns:1fr}}
+.bd-right{display:flex;flex-direction:column;gap:13px}
+.bd-right .bd-day{margin-top:0}
+.bd-task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px}
+.bd-task h3{margin:0;font-size:15.5px}
+.tsk-list{margin-top:7px}
+.tsk{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px dashed var(--line)}
+.tsk:first-child{border-top:0}
+.tsk input[type=checkbox]{width:18px;height:18px;flex:none}
+.tsk .tx{flex:1;border:0;border-bottom:1px solid var(--line);font-size:14px;padding:4px 2px;background:transparent;color:var(--ink)}
+.tsk.done .tx{text-decoration:line-through;color:var(--sub)}
+.tsk .x{color:var(--sub);background:none;border:0;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
 .bd-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .bd-card .cap{font-size:12.5px;color:var(--sub);font-weight:700}
 .bd-card .big{font-size:21px;font-weight:800;color:var(--ink);margin:4px 0 5px}
@@ -406,7 +419,7 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}norm
 function norm(){S=S||{};S.settings=S.settings||{center:'구미산동점',manager:''};if(S.settings.center===undefined)S.settings.center='구미산동점';
  /* 학원 계정(sdedu5001) '학습관리 연동' 웹 앱 — 2026-11-30 배포 */
  if(!S.settings.syncUrl)S.settings.syncUrl='https://script.google.com/macros/s/AKfycbwFByBq52tkbA6M_xwjUAULatoF5dILKmno4dkjF0sVsDaAK4AIrWiDzRVfJSKmNn55Ew/exec';
- if(!S.settings.syncKey)S.settings.syncKey='';S.students=S.students||[];S.logs=S.logs||{};S.weeks=S.weeks||{};S.hw=S.hw||[];S.rpt=S.rpt||{};S.pa=S.pa||[];S.ex=S.ex||[];S.events=S.events||[];S.tomb=S.tomb||{};{const _tl=addDays(today(),-60);Object.keys(S.tomb).forEach(k=>{if(S.tomb[k]<_tl)delete S.tomb[k];});}S.hw.forEach(h=>{if(h.src==='학원')h.src='에듀플렉스';});}
+ if(!S.settings.syncKey)S.settings.syncKey='';S.students=S.students||[];S.logs=S.logs||{};S.weeks=S.weeks||{};S.hw=S.hw||[];S.rpt=S.rpt||{};S.pa=S.pa||[];S.ex=S.ex||[];S.events=S.events||[];S.tasks=S.tasks||[];S.tomb=S.tomb||{};{const _tl=addDays(today(),-60);Object.keys(S.tomb).forEach(k=>{if(S.tomb[k]<_tl)delete S.tomb[k];});}S.hw.forEach(h=>{if(h.src==='학원')h.src='에듀플렉스';});}
 /* 빠르게: 글자 칠 때마다 전체 기록을 쓰지 않고 0.5초 모아서 한 번에 씀 (창 닫을 때는 바로) */
 let SV_T=null;
 function saveNow(){clearTimeout(SV_T);SV_T=null;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!APP&&STORE_OK){STORE_OK=false;alert('이 창에서는 저장되지 않습니다. 파일을 PC에 저장한 뒤 크롬이나 엣지로 여세요.');}}}
@@ -817,6 +830,7 @@ function vBoard(){
  h+=`<div class="bd-card"><div class="cap">💬 오늘 상담</div><div class="big"><b>${tc.length}</b>건</div><div class="ev">${tc.length?tc.map(e=>esc(e.title||'(제목 없음)')).join('<br>'):'<span class="bd-none">없음</span>'}</div></div>`;
  h+=`<div class="bd-card"><div class="cap">🏫 오늘 학사일정</div><div class="big"><b>${ts.length}</b>건</div><div class="ev">${ts.length?ts.map(e=>esc(e.title||'(제목 없음)')).join('<br>'):'<span class="bd-none">없음</span>'}</div></div>`;
  h+=`</div>`;
+ h+=`<div class="bd-main"><div class="bd-left">`;
  /* 월 달력 */
  const ym=V.ym;
  h+=`<div class="bd-hd"><button class="btn ghost sm" data-mmv="-1">◀</button><b>${ym.replace('-','년 ')}월</b><button class="btn ghost sm" data-mmv="1">▶</button><button class="btn ghost sm" data-mmv="0">이번 달</button></div>`;
@@ -830,6 +844,7 @@ function vBoard(){
   h+=`<div class="dots">${(d<=T&&aN)?'<i class="dot-a"></i>':''}${hc?'<i class="dot-c"></i>':''}${hs?'<i class="dot-s"></i>':''}</div></div>`;}
  h+=`</div></div>`;
  h+=`<div class="note" style="margin:8px 2px;font-size:12px"><span class="bd-dot dot-a"></span>등원 &nbsp;<span class="bd-dot dot-c"></span>상담 &nbsp;<span class="bd-dot dot-s"></span>학사일정</div>`;
+ h+=`</div><div class="bd-right">`;
  /* 날짜 상세 */
  const d=V.bday,da=bdAtt(d),dev=evOn(d),dc=dev.filter(e=>e.type==='상담'),ds=dev.filter(e=>e.type!=='상담');
  h+=`<div class="bd-day"><h3>${mdw(d)}</h3>`;
@@ -841,7 +856,14 @@ function vBoard(){
  h+=`<div class="bd-sec">상담</div>`;h+=dc.length?dc.map(evRow).join(''):`<div class="bd-none">상담 일정이 없습니다.</div>`;
  h+=`<div class="bd-sec">학사일정</div>`;h+=ds.length?ds.map(evRow).join(''):`<div class="bd-none">학사일정이 없습니다.</div>`;
  h+=`<div class="bd-add"><button class="btn sm" data-evadd="상담">+ 상담 추가</button><button class="btn sm ghost" data-evadd="학사일정">+ 학사일정 추가</button></div>`;
- return h+`</div></div>`;}
+ h+=`</div>`; /* bd-day 닫기 */
+ h+=tskPanel();
+ return h+`</div></div></div>`;}
+function tskPanel(){const T=S.tasks||[];
+ let h=`<div class="bd-task"><div class="row" style="align-items:baseline;gap:6px"><h3>📋 업무지시 · 할 일</h3><span class="note">원장 ↔ 매니저 공유</span></div><div class="tsk-list">`;
+ if(T.length)T.forEach((t,i)=>{h+=`<div class="tsk ${t.done?'done':''}"><input type="checkbox" data-p="tasks.${i}.done" ${t.done?'checked':''}><input class="tx" data-p="tasks.${i}.text" value="${esc(t.text||'')}" placeholder="예) 김영희 교재 주문 · 결석생 학부모 연락"><button class="x" data-tkdel="${i}" title="지우기">×</button></div>`;});
+ else h+=`<div class="bd-none">아직 지시한 일이 없습니다. 아래 ‘+’로 추가하세요.</div>`;
+ return h+`</div><div class="bd-add"><button class="btn sm" data-tkadd="1">+ 할 일 추가</button></div></div>`;}
 /* ── 데일리 체크 (폰에서 학생 한 명씩, 2026-12-20) — 기록은 학습일지와 같은 곳에 쌓임 ── */
 const dcDone=(d,sid)=>rowsOf(d,sid).some(r=>r.lv||r.dc);
 function dcState(s,d){if(dcDone(d,s.id))return ['done','완료'];if(attended(d,s.id))return ['ing','등원'];return ['none',planAtt(s,d)?'미등원':'계획 없음'];}
@@ -1246,6 +1268,8 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
  if(d.nav){V.nav=d.nav;render();window.scrollTo(0,0);return;}
  if(d.evadd){S.events=S.events||[];S.events.push({id:uid(),date:V.bday||today(),type:d.evadd,title:'',memo:''});save();render();return;}
  if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){if((ev.title||'').trim()&&!confirm('이 일정을 지울까요?'))return;S.events.splice(i,1);save();render();}return;}
+ if(d.tkadd){S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:'',done:false});save();render();return;}
+ if(d.tkdel!==undefined){const i=+d.tkdel,tk=(S.tasks||[])[i];if(tk){if((tk.text||'').trim()&&!confirm('이 할 일을 지울까요?'))return;S.tasks.splice(i,1);save();render();}return;}
  if(d.mstamp){const ta=t.closest('.memoc')?.querySelector('textarea');if(ta){const n=new Date(),tag=`[${n.getMonth()+1}/${n.getDate()}] `,old=ta.value;ta.value=tag+(old?'\n'+old:'');ta.focus();ta.setSelectionRange(tag.length,tag.length);ta.scrollTop=0;ta.dispatchEvent(new Event('input',{bubbles:true}));}return;}
  if(d.go){V.nav=d.go;render();return;}
  if(d.sid&&!d.nav){V.sid=d.sid;V.dcp=null;render();return;}
