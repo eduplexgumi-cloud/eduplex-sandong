@@ -834,8 +834,9 @@ function dcPanel(r,i){const hg={S:'good',A:'good',B:'mid',C:'low',F:'low'}[r.lv]
 let SCHOOL_EV=[];
 function loadSchoolEv(){fetch('school.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.events)){SCHOOL_EV=j.events;if(typeof S!=='undefined'&&S&&typeof render==='function'&&V&&V.nav==='board')render();}}).catch(()=>{});}
 function evText(e){return (e.school?esc(e.school)+' ':'')+esc(e.title||'(제목 없음)');}
-const STAFF_COLORS=['#1B5FB0','#1E8E5A','#C0392B','#8E44AD','#B9770E','#117A8B','#CB3B7D'];
-function staffColor(n){n=(n||'').trim();if(!n)return '#1B5FB0';let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return STAFF_COLORS[h%STAFF_COLORS.length];}
+const STAFF_COLORS=['#1B5FB0','#1E8E5A','#8E44AD','#B9770E','#117A8B','#C0392B','#0F7B6C'];
+const STAFF_FIXED={'최아람':'#E8458B'};
+function staffColor(n){n=(n||'').trim();if(!n)return '#1B5FB0';if(STAFF_FIXED[n])return STAFF_FIXED[n];let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return STAFF_COLORS[h%STAFF_COLORS.length];}
 function staffNames(){const set=new Set();if(S.settings&&S.settings.manager)set.add(S.settings.manager.trim());(S.students||[]).forEach(s=>{if(s.teacher&&s.teacher.trim())set.add(s.teacher.trim());});(S.events||[]).forEach(e=>{if(e.staff&&e.staff.trim())set.add(e.staff.trim());});return [...set].filter(Boolean);}
 function evOn(d){const own=(S.events||[]).map((e,i)=>({...e,_i:i})).filter(e=>e.date===d);
  const sch=(SCHOOL_EV||[]).filter(e=>e.date===d).map(e=>({type:'학사일정',title:e.title,school:e.school||'',_ro:true}));
