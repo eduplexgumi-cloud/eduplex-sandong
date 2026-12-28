@@ -1325,7 +1325,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
  if(d.uz){const L=[0.9,1,1.12,1.25,1.4,1.55];let i=L.indexOf(uzGet());if(i<0)i=2;i=Math.max(0,Math.min(L.length-1,i+(d.uz==='+'?1:-1)));try{localStorage.setItem('eduplex_uz',String(L[i]));}catch(_){}uzApply();return;}
  if(d.nav){V.nav=d.nav;render();window.scrollTo(0,0);return;}
  if(d.evadd){S.events=S.events||[];S.events.push({id:uid(),date:V.bday||today(),type:d.evadd,title:'',staff:'',memo:''});save();render();return;}
- if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){if((ev.title||'').trim()&&!confirm('이 일정을 지울까요?'))return;if(ev.id!=null)delUnit('V|'+ev.id);S.events.splice(i,1);save();render();}return;}
+ if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){const has=(ev.title||'').trim()||(ev.staff||'').trim()||(ev.memo||'').trim();if(has&&!confirm('이 '+(ev.type==='상담'?'상담':'일정')+'을(를) 지울까요?'))return;if(ev.id!=null)delUnit('V|'+ev.id);S.events.splice(i,1);save();render();}return;}
  if(d.tkadd){S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:'',done:false});save();render();return;}
  if(d.tkdel!==undefined){const i=+d.tkdel,tk=(S.tasks||[])[i];if(tk){if((tk.text||'').trim()&&!confirm('이 할 일을 지울까요?'))return;if(tk.id!=null)delUnit('K|'+tk.id);S.tasks.splice(i,1);save();render();}return;}
  if(d.dayfill){const[si,dy]=d.dayfill.split('|'),st=S.students[+si];if(st){st.plan=st.plan||{};if(st.plan[dy]&&st.plan[dy].in)delete st.plan[dy];else st.plan[dy]={in:st.defIn||'17:40',out:st.defOut||'22:00'};save();render();}return;}
