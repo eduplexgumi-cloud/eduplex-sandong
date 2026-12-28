@@ -336,6 +336,11 @@ th{font-size:12.5px}
 .bd-ev .x{color:var(--sub);background:none;border:0;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
 .bd-none{color:var(--sub);font-size:13px}
 .bd-add{display:flex;gap:8px;margin-top:12px}
+.qf{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0 3px;padding:7px 9px;background:var(--soft);border-radius:9px}
+.qf .note{margin-right:2px}
+.qfd{display:flex;gap:4px;margin-left:2px}
+.qfb{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;font-size:13.5px;font-weight:700;color:var(--sub);cursor:pointer}
+.qfb.on{background:var(--blue);border-color:var(--blue);color:#fff}
 /* 월간 리포트 카드형 (2026-12-20) */
 .rp.mc{padding:0!important;max-width:560px;margin:0 auto;border-radius:18px;overflow:hidden;font-size:14px;line-height:1.55;background:#fff}
 .mc-top{background:#1B4FA0;color:#fff;padding:20px 20px 30px;position:relative}
@@ -1204,6 +1209,7 @@ function vStu(){let h=subTabs()+`<div class="card"><div class="row"><h2 style="m
  <div class="stul">${S.students.map((s,i)=>{const q=k=>`students.${i}.${k}`;return `<div class="stur">
   <div class="stuf"><label class="nm">이름${I(q('name'),'이름')}</label><label>학교${I(q('school'),'산동중')}</label><label class="sh">학년${I(q('grade'),'중2')}</label><label>담당${I(q('teacher'))}</label>
    <label class="sh" title="출결 명단 전화번호 뒷자리 4자리">숙제 번호${I(q('pin'),'4자리','text','letter-spacing:2px;text-align:center')}</label><label class="sh">상태${SEL(q('status'),['재원','휴원','퇴원'],false)}</label><span class="sp"></span><button class="btn x sm" data-sdel="${i}" title="학생 지우기">✕</button></div>
+  <div class="qf"><span class="note">빠른 입력 · 자주 쓰는 시간</span>${I(q('defIn'),'','time')}<i>~</i>${I(q('defOut'),'','time')}<span class="qfd">${DOW.map(d=>`<button class="qfb${s.plan&&s.plan[d]&&s.plan[d].in?' on':''}" data-dayfill="${i}|${d}" title="누르면 위 시간으로 채우고, 다시 누르면 지웁니다">${d}</button>`).join('')}</span></div>
   <div class="stud">${DOW.map(d=>`<span class="dt"><b>${d}</b>${I(q('plan.'+d+'.in'),'','time')}<i>~</i>${I(q('plan.'+d+'.out'),'','time')}</span>`).join('')}</div></div>`;}).join('')||'<p class="note">학생이 없습니다. ‘+ 학생 추가’를 누르세요.</p>'}</div></div>
  <details class="card"><summary style="cursor:pointer"><b>연동 설정</b> <span class="note">원장님용 · 출결 시각 · 숙제 사진 · 리포트 발송</span></summary>
  <p class="note">입구 태블릿 출결 시각 · 학생 숙제 사진 · 리포트 알림톡이 이 연결로 오갑니다. 학생 이름은 태블릿 명단과 똑같이 적어 주세요.</p>
@@ -1270,6 +1276,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
  if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){if((ev.title||'').trim()&&!confirm('이 일정을 지울까요?'))return;S.events.splice(i,1);save();render();}return;}
  if(d.tkadd){S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:'',done:false});save();render();return;}
  if(d.tkdel!==undefined){const i=+d.tkdel,tk=(S.tasks||[])[i];if(tk){if((tk.text||'').trim()&&!confirm('이 할 일을 지울까요?'))return;S.tasks.splice(i,1);save();render();}return;}
+ if(d.dayfill){const[si,dy]=d.dayfill.split('|'),st=S.students[+si];if(st){st.plan=st.plan||{};if(st.plan[dy]&&st.plan[dy].in)delete st.plan[dy];else st.plan[dy]={in:st.defIn||'17:40',out:st.defOut||'22:00'};save();render();}return;}
  if(d.mstamp){const ta=t.closest('.memoc')?.querySelector('textarea');if(ta){const n=new Date(),tag=`[${n.getMonth()+1}/${n.getDate()}] `,old=ta.value;ta.value=tag+(old?'\n'+old:'');ta.focus();ta.setSelectionRange(tag.length,tag.length);ta.scrollTop=0;ta.dispatchEvent(new Event('input',{bubbles:true}));}return;}
  if(d.go){V.nav=d.go;render();return;}
  if(d.sid&&!d.nav){V.sid=d.sid;V.dcp=null;render();return;}
