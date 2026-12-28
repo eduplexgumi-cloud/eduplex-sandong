@@ -625,9 +625,9 @@ function dday(h){if(h.st==='완료')return '<span class="dd ok">완료</span>';i
 /* 기간 기록 모으기: 주간은 weekData(s,월요일), 월간은 weekData(s,1일,말일) */
 function weekData(s,mon,end){const sun=end||addDays(mon,6),T0=today(),F=firstSeen(s.id),o={mon,sun,days:[],plan:0,att:0,attP:0,rows:[],counsel:0,counsels:[],subj:{},pl:{완료:0,일부:0,미완:0},perf:{완료:0,'집에서':0,못함:0}};
  for(let d=mon;d<=sun;d=addDays(d,1)){const i=dowIdx(d),rs=rowsOf(d,s.id),L=logOf(d,s.id),a=attState(s,d),pl=planAtt(s,d),pf=(L&&Array.isArray(L.perf))?L.perf:[];
-  if(!end&&!(F&&d>=F)){o.days.push({d,pl,a:['','',''],subj:[],pc:0,pd:0,perfC:0,perfD:0});continue;}
-  const perfDone=pf.filter(x=>x.s==='완료'||x.s==='집에서'),perfSet=pf.filter(x=>x.s);
-  if(!end)o.days.push({d,pl,a,subj:[...new Set([...rs.map(r=>r.subj).filter(Boolean),...perfDone.map(x=>x.t).filter(Boolean)])],pc:rs.filter(r=>r.plan).length,pd:rs.filter(r=>r.plan==='완료').length,perfC:perfSet.length,perfD:perfDone.length});
+  if(!end&&!(F&&d>=F)){o.days.push({d,pl,a:['','',''],subj:[],undone:[],pc:0,pd:0,perfC:0,perfD:0});continue;}
+  const perfDone=pf.filter(x=>x.s==='완료'||x.s==='집에서'),perfSet=pf.filter(x=>x.s),perfUndone=pf.filter(x=>x.s==='못함');
+  if(!end)o.days.push({d,pl,a,subj:[...new Set([...rs.map(r=>r.subj).filter(Boolean),...perfDone.map(x=>x.t).filter(Boolean)])],undone:[...new Set(perfUndone.map(x=>x.t).filter(Boolean))],pc:rs.filter(r=>r.plan).length,pd:rs.filter(r=>r.plan==='완료').length,perfC:perfSet.length,perfD:perfDone.length});
   const inUse=F&&d>=F;if(pl&&inUse&&(d<T0||attended(d,s.id)))o.plan++;if(attended(d,s.id)){o.att++;if(pl)o.attP++;}
   pf.forEach(x=>{if(o.perf[x.s]!==undefined)o.perf[x.s]++;});
   if(L&&L.counsel){o.counsel++;o.counsels.push({d,type:L.ctype||'상담',topic:L.ctopic||'',note:L.cnote||''});}
@@ -782,7 +782,7 @@ function vHelp(){return `<div class="card"><h2>사용법 · 매니저용</h2>
   <li><b>D/C(데일리 체크)</b>: 학습일지에서 학생을 누르고 ‘+ 과목 한 줄 추가’. 과목·교재·단원을 고르고, 학생이 설명하는 것을 들으며 이해도 S·A·B·C·F를 누릅니다.
    <b>D/C 내용</b>은 ‘문장 고르기’를 누르면 그 과목 문장이 나옵니다. 이해도에 맞는 줄(파란 바탕)에서 한두 개 누르고, 단원 이름이나 아이 모습을 한 마디 더해 고치면 정성 들인 문장이 됩니다. 학부모님 리포트에 그대로 나갑니다.</li>
   <li>이해도: S 완벽 · A 잘 이해 · B 대체로 · C 보완 필요 · F 다시 학습. C·F는 리포트에서 ‘보완 지도’로 모입니다.</li>
-  <li><b>오늘 계획 수행</b>(데일리 체크 화면): D/C와 별개로, 오늘 하기로 한 공부를 <b>완료 · 집에서 · 못함</b>으로 가볍게 체크하는 칸입니다. 모든 과목을 D/C로 깊이 점검하지 못해도, 또 집에 가서 하는 과목(예: 영어 듣기)도 여기서 ‘집에서’로 남기면 빠지지 않습니다. ‘오늘 계획 불러오기’를 누르면 그날 주간 계획표 칸을 그대로 가져옵니다. 리포트의 ‘계획 수행’은 이 체크(완료·집에서 = 수행)로 계산되고, 완료·집에서 한 과목은 ‘공부한 과목’에도 함께 나옵니다.</li>
+  <li><b>오늘 계획 수행</b>(데일리 체크 화면): D/C와 별개로, 오늘 하기로 한 공부를 <b>완료 · 집에서 · 못함</b>으로 가볍게 체크하는 칸입니다. 모든 과목을 D/C로 깊이 점검하지 못해도, 또 집에 가서 하는 과목(예: 영어 듣기)도 여기서 ‘집에서’로 남기면 빠지지 않습니다. ‘오늘 계획 불러오기’를 누르면 그날 주간 계획표 칸을 그대로 가져옵니다. 리포트의 ‘계획 수행’은 이 체크(완료·집에서 = 수행)로 계산되고, ‘못함’으로 찍은 과목은 리포트 ‘미수행 과목’ 줄에 모입니다(다 하면 ‘없음’).</li>
   <li><b>상담</b>을 했으면 ‘오늘 상담함’에 체크하고 주제와 내용을 적습니다. 리포트 ‘상담 내용’에 그대로 나갑니다.</li>
   <li><b>숙제</b>: 숙제함 → ‘+ 숙제 추가’. 학생 폰 ‘숙제 제출’ 화면에 바로 뜹니다. 학생이 사진을 올리면 사진이 붙고 ‘제출’이 됩니다. 사진을 눌러 보고 ‘매니저 확인’에 체크합니다(리포트에 ‘숙제 점검’으로 들어감).</li>
   <li><b>하원</b>: 태블릿 하원으로 시각이 자동으로 들어갑니다.</li></ol>
@@ -1218,7 +1218,7 @@ function rptSheet(s,D,R){const good=R.good||autoGood(D),bad=R.bad||autoBad(D),ho
   ${planRowsRp(s,D.mon)}
   <tr class="act1"><td class="l">계획 등원</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td>${esc(x.pl)}</td>`).join('')}<td><b>${D.plan?D.plan+'일':'-'}</b></td></tr>
   <tr><td class="l">실제 등원</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td class="${x.a[1]}">${esc(x.a[0])}</td>`).join('')}<td><b>${D.att}일</b></td></tr>
-  <tr><td class="l">공부한 과목</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td style="font-size:11.5px">${esc(x.subj.join(' · '))}</td>`).join('')}<td></td></tr>
+  <tr><td class="l">${D.hasPerf?'미수행 과목':'공부한 과목'}</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td style="font-size:11.5px${D.hasPerf?';color:var(--red)':''}">${esc((D.hasPerf?x.undone:x.subj).join(' · '))}</td>`).join('')}<td>${D.hasPerf?(D.days.reduce((a,x)=>a+x.undone.length,0)?'':'<b style="color:var(--green)">없음</b>'):''}</td></tr>
   <tr><td class="l">${D.hasPerf?'계획 수행':'계획 달성'}</td>${D.days.map((x,i)=>`${i===5?'<td class="l"></td>':''}<td>${D.hasPerf?(x.perfC?x.perfD+'/'+x.perfC:''):(x.pc?'완료 '+x.pd+'/'+x.pc:'')}</td>`).join('')}<td><b>${D.hasPerf?((D.perf.완료+D.perf['집에서']+D.perf.못함)?(D.perf.완료+D.perf['집에서'])+'/'+(D.perf.완료+D.perf['집에서']+D.perf.못함):''):(D.pl.완료+D.pl.일부+D.pl.미완?'완료 '+D.pl.완료+'/'+(D.pl.완료+D.pl.일부+D.pl.미완):'')}</b></td></tr></table></div>
  <h4>③ 과목별 공부 내용 · 점검</h4>
  ${sub.length?`<table class="sj"><tr><th style="width:74px">날짜</th><th style="width:170px">교재 · 단원</th><th style="width:58px">CHAMP</th><th style="width:48px">계획</th><th style="width:44px">이해도</th><th>점검 내용 (D/C · 선생님 확인)</th></tr>
