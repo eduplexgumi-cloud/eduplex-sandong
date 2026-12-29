@@ -307,6 +307,14 @@ th{font-size:12.5px}
 .tsk .tx{flex:1;border:0;border-bottom:1px solid var(--line);font-size:14px;padding:4px 2px;background:transparent;color:var(--ink)}
 .tsk.done .tx{text-decoration:line-through;color:var(--sub)}
 .tsk .x{color:var(--sub);background:none;border:0;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+.tsk{flex-wrap:wrap}.tsk .tx{flex:1 1 120px;min-width:0}
+.tsk .tkd{flex:none;width:132px;border:0;border-bottom:1px solid var(--line);font-size:12px;color:var(--sub);background:transparent;padding:4px 2px}
+.tskg{font-size:12px;font-weight:700;color:var(--sub);margin:11px 0 2px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.tsk-list>.tskg:first-child{border-top:0;padding-top:0;margin-top:3px}
+.tskg.g0{color:var(--red)}.tskg.g1{color:var(--blue)}
+.tskg .tskn{font-weight:700;font-size:11px;color:#fff;background:var(--sub);border-radius:9px;padding:0 6px;min-width:16px;text-align:center}
+.tskg.g0 .tskn{background:var(--red)}.tskg.g1 .tskn{background:var(--blue)}
+.tskg+.tsk{border-top:0}
 .bd-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .bd-card .cap{font-size:14px;color:var(--ink);font-weight:800}
 .bd-card .big{font-size:24px;font-weight:800;color:var(--ink);margin:5px 0 6px}
@@ -912,10 +920,15 @@ function vBoard(){
  h+=`</div>`; /* bd-day 닫기 */
  h+=tskPanel();
  return h+`</div></div>`;}
-function tskPanel(){const T=S.tasks||[];
- let h=`<div class="bd-task"><div class="row" style="align-items:baseline;gap:6px"><h3>📋 업무지시 · 할 일</h3><span class="note">원장 ↔ 매니저 공유</span></div><div class="tsk-list">`;
- if(T.length)T.forEach((t,i)=>{h+=`<div class="tsk ${t.done?'done':''}"><input type="checkbox" data-p="tasks.${i}.done" ${t.done?'checked':''}><input class="tx" data-p="tasks.${i}.text" value="${esc(t.text||'')}" placeholder="예) 김영희 교재 주문 · 결석생 학부모 연락"><button class="x" data-tkdel="${i}" title="지우기">×</button></div>`;});
- else h+=`<div class="bd-none">아직 지시한 일이 없습니다. 아래 ‘+’로 추가하세요.</div>`;
+function tskRow(t,i){return `<div class="tsk ${t.done?'done':''}"><input type="checkbox" data-p="tasks.${i}.done" ${t.done?'checked':''}><input class="tx" data-p="tasks.${i}.text" value="${esc(t.text||'')}" placeholder="예) 김영희 교재 주문 · 결석생 학부모 연락"><input type="date" class="tkd" data-p="tasks.${i}.date" value="${esc(t.date||'')}" title="날짜 (비우면 날짜 없음)"><button class="x" data-tkdel="${i}" title="지우기">×</button></div>`;}
+function tskPanel(){const A=(S.tasks||[]).map((t,i)=>({t,i})),T0=today();
+ let h=`<div class="bd-task"><div class="row" style="align-items:baseline;gap:6px"><h3>📋 업무지시 · 할 일</h3><span class="note">원장 ↔ 매니저 공유 · 날짜별</span></div><div class="tsk-list">`;
+ if(!A.length)h+=`<div class="bd-none">아직 지시한 일이 없습니다. 아래 ‘+’로 추가하세요.</div>`;
+ else{const grp=t=>{const d=(t.date||'').trim();if(!d)return 3;if(d<T0)return 0;if(d===T0)return 1;return 2;};
+  const G=[[],[],[],[]];A.forEach(x=>G[grp(x.t)].push(x));const LB=['밀린 일','오늘','다가오는','날짜 없음'];
+  G.forEach((g,gi)=>{if(!g.length)return;g.sort((a,b)=>String(a.t.date||'').localeCompare(String(b.t.date||''))||a.i-b.i);
+   h+=`<div class="tskg g${gi}">${LB[gi]}<span class="tskn">${g.length}</span></div>`;
+   g.forEach(({t,i})=>{h+=tskRow(t,i);});});}
  return h+`</div><div class="bd-add"><button class="btn sm" data-tkadd="1">+ 할 일 추가</button></div></div>`;}
 /* ── 데일리 체크 (폰에서 학생 한 명씩, 2026-12-20) — 기록은 학습일지와 같은 곳에 쌓임 ── */
 const dcDone=(d,sid)=>rowsOf(d,sid).some(r=>r.lv||r.dc);
@@ -1327,7 +1340,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
  if(d.nav){V.nav=d.nav;render();window.scrollTo(0,0);return;}
  if(d.evadd){S.events=S.events||[];S.events.push({id:uid(),date:V.bday||today(),type:d.evadd,title:'',staff:'',memo:''});save();render();return;}
  if(d.evdel!==undefined){const i=+d.evdel,ev=(S.events||[])[i];if(ev){const has=(ev.title||'').trim()||(ev.staff||'').trim()||(ev.memo||'').trim();if(has&&!confirm('이 '+(ev.type==='상담'?'상담':'일정')+'을(를) 지울까요?'))return;if(ev.id!=null)delUnit('V|'+ev.id);S.events.splice(i,1);save();render();}return;}
- if(d.tkadd){S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:'',done:false});save();render();return;}
+ if(d.tkadd){S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:'',done:false,date:V.bday||today()});save();render();return;}
  if(d.tkdel!==undefined){const i=+d.tkdel,tk=(S.tasks||[])[i];if(tk){if((tk.text||'').trim()&&!confirm('이 할 일을 지울까요?'))return;if(tk.id!=null)delUnit('K|'+tk.id);S.tasks.splice(i,1);save();render();}return;}
  if(d.dayfill){const[si,dy]=d.dayfill.split('|'),st=S.students[+si];if(st){st.plan=st.plan||{};if(st.plan[dy]&&st.plan[dy].in)delete st.plan[dy];else st.plan[dy]={in:st.defIn||'17:40',out:st.defOut||'22:00'};save();render();}return;}
  if(d.mstamp){const ta=t.closest('.memoc')?.querySelector('textarea');if(ta){const n=new Date(),tag=`[${n.getMonth()+1}/${n.getDate()}] `,old=ta.value;ta.value=tag+(old?'\n'+old:'');ta.focus();ta.setSelectionRange(tag.length,tag.length);ta.scrollTop=0;ta.dispatchEvent(new Event('input',{bubbles:true}));}return;}
