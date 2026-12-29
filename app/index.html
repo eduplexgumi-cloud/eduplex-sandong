@@ -918,22 +918,21 @@ function vBoard(){
   h+=`</div>`;}else h+=`<div class="bd-none">등원 예정이 없습니다.</div>`;
  h+=`<div class="bd-sec">상담</div>`;h+=dc.length?dc.map(evRow).join(''):`<div class="bd-none">상담 일정이 없습니다.</div>`;
  h+=`<div class="bd-sec">학사일정</div>`;h+=ds.length?ds.map(evRow).join(''):`<div class="bd-none">학사일정이 없습니다.</div>`;
- const dtk=(S.tasks||[]).map((t,i)=>({t,i})).filter(x=>(x.t.date||'').trim()===d);
- h+=`<div class="bd-sec">할 일</div>`;h+=dtk.length?`<div class="tsk-list">${dtk.map(({t,i})=>tskRow(t,i)).join('')}</div>`:`<div class="bd-none">이 날 할 일이 없습니다.</div>`;
- h+=`<div class="bd-add"><button class="btn sm" data-evadd="상담">+ 상담 추가</button><button class="btn sm ghost" data-evadd="학사일정">+ 학사일정 추가</button><button class="btn sm ghost" data-tkadd="1">+ 할 일 추가</button></div>`;
+ h+=`<div class="bd-add"><button class="btn sm" data-evadd="상담">+ 상담 추가</button><button class="btn sm ghost" data-evadd="학사일정">+ 학사일정 추가</button></div>`;
  h+=`</div>`; /* bd-day 닫기 */
  h+=tskPanel();
  return h+`</div></div>`;}
 function tskRow(t,i){return `<div class="tsk ${t.done?'done':''}"><input type="checkbox" data-p="tasks.${i}.done" ${t.done?'checked':''}><input class="tx" data-p="tasks.${i}.text" value="${esc(t.text||'')}" placeholder="예) 김영희 교재 주문 · 결석생 학부모 연락"><input type="date" class="tkd" data-p="tasks.${i}.date" value="${esc(t.date||'')}" title="날짜 (비우면 날짜 없음)"><button class="x" data-tkdel="${i}" title="지우기">×</button></div>`;}
-function tskPanel(){const A=(S.tasks||[]).map((t,i)=>({t,i})),T0=today();
- let h=`<div class="bd-task"><div class="row" style="align-items:baseline;gap:6px"><h3>📋 업무지시 · 할 일</h3><span class="note">원장 ↔ 매니저 공유 · 날짜별</span></div><div class="tsk-list">`;
- if(!A.length)h+=`<div class="bd-none">아직 지시한 일이 없습니다. 아래 ‘+’로 추가하세요.</div>`;
- else{const grp=t=>{const d=(t.date||'').trim();if(!d)return 3;if(d<T0)return 0;if(d===T0)return 1;return 2;};
-  const G=[[],[],[],[]];A.forEach(x=>G[grp(x.t)].push(x));const LB=['밀린 일','오늘','다가오는','날짜 없음'];
-  G.forEach((g,gi)=>{if(!g.length)return;g.sort((a,b)=>String(a.t.date||'').localeCompare(String(b.t.date||''))||a.i-b.i);
-   h+=`<div class="tskg g${gi}">${LB[gi]}<span class="tskn">${g.length}</span></div>`;
-   g.forEach(({t,i})=>{h+=tskRow(t,i);});});}
- return h+`</div><div class="bd-add"><button class="btn sm" data-tkadd="1">+ 할 일 추가</button></div></div>`;}
+function tskPanel(){const A=(S.tasks||[]).map((t,i)=>({t,i})),T0=today(),d=V.bday||T0;
+ let h=`<div class="bd-task"><div class="row" style="align-items:baseline;gap:6px"><h3>📋 업무지시 · 할 일</h3><span class="note">${mdw(d)}</span></div>`;
+ const sel=A.filter(x=>(x.t.date||'').trim()===d);
+ h+=`<div class="tsk-list">${sel.length?sel.map(({t,i})=>tskRow(t,i)).join(''):`<div class="bd-none">${md(d)}에 할 일이 없습니다. 아래 ‘+’로 추가하세요.</div>`}</div>`;
+ h+=`<div class="bd-add"><button class="btn sm" data-tkadd="1">+ ${md(d)} 할 일 추가</button></div>`;
+ const over=A.filter(x=>{const dt=(x.t.date||'').trim();return dt&&dt<T0&&dt!==d&&!x.t.done;}).sort((a,b)=>String(a.t.date).localeCompare(String(b.t.date))||a.i-b.i);
+ if(over.length)h+=`<div class="tskg g0">밀린 일<span class="tskn">${over.length}</span><span class="note" style="font-weight:400;margin-left:4px">지난 날짜 미완</span></div><div class="tsk-list">${over.map(({t,i})=>tskRow(t,i)).join('')}</div>`;
+ const none=A.filter(x=>!(x.t.date||'').trim());
+ if(none.length)h+=`<div class="tskg">날짜 없음<span class="tskn">${none.length}</span></div><div class="tsk-list">${none.map(({t,i})=>tskRow(t,i)).join('')}</div>`;
+ return h+`</div>`;}
 /* ── 데일리 체크 (폰에서 학생 한 명씩, 2026-12-20) — 기록은 학습일지와 같은 곳에 쌓임 ── */
 const dcDone=(d,sid)=>rowsOf(d,sid).some(r=>r.lv||r.dc);
 function dcState(s,d){if(dcDone(d,s.id))return ['done','완료'];if(attended(d,s.id))return ['ing','등원'];return ['none',planAtt(s,d)?'미등원':'계획 없음'];}
