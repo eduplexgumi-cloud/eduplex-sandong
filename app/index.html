@@ -426,7 +426,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-29.1'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-29.2'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -1508,6 +1508,8 @@ async function clFast(pw,c){load();CL.pw=pw;CL.ver=c.ver;CL.base=c.base||{};CL.o
 function clQueue(){if(!CL.ok)return;clearTimeout(CL.t);CL.wait=true;clStat('저장 대기…','busy');CL.t=setTimeout(()=>{CL.wait=false;clPush();},1200);}
 async function clPush(){if(!CL.ok)return;if(CL.busy){clQueue();return;}
  const sent=strU(units(S)),tb=(S.tomb)||{},set={},del=[];Object.keys(sent).forEach(k=>{if(CL.base[k]!==sent[k])set[k]=JSON.parse(sent[k]);});Object.keys(CL.base).forEach(k=>{if(!(k in sent)&&tb[k])del.push(k);});
+ /* 안전장치: 한 번에 너무 많이 지우려 하면(저장 끊김·옛 화면 등으로 생긴 가짜 삭제 의심) 삭제를 보류하고 기록을 지킴. 사람이 실제로 지우는 건 보통 1~2개 */
+ if(del.length>8){console.warn('대량삭제 보류:',del.length,'건',del.slice(0,20));del.length=0;}
  if(!Object.keys(set).length&&!del.length){clStat('☁ 저장됨 '+nowHM());return;}
  CL.busy=true;clStat('☁ 저장 중…','busy');
  try{const r=await clRun('appSave',CL.pw,CL.ver,JSON.stringify({set,del}));CL.ver=r.ver;
