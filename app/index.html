@@ -332,7 +332,7 @@ th{font-size:12.5px}
 .cal .cell{min-height:118px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:8px 8px 9px;cursor:pointer;position:relative;background:#fff}
 .cal .cnt{font-size:12.5px;color:var(--sub);margin-top:4px}.cal .cnt.plan{color:#aeb6c2}
 .cal .cev{font-size:12.5px;line-height:1.4;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.cal .cev.c{color:var(--blue)}.cal .cev.s{color:var(--orange)}
+.cal .cev.c{color:var(--blue)}.cal .cev.s{color:var(--orange)}.cal .cev.tk{color:#0f7b6c}
 .cal .cell:nth-child(7n+1){border-left:0}
 .cal .cell.off{background:#fafbfc;cursor:default}
 .cal .cell.today{background:var(--blue2)}
@@ -892,6 +892,7 @@ function vBoard(){
  h+=`<div class="bd-hd"><button class="btn ghost sm" data-mmv="-1">◀</button><b>${ym.replace('-','년 ')}월</b><button class="btn ghost sm" data-mmv="1">▶</button><button class="btn ghost sm" data-mmv="0">이번 달</button></div>`;
  h+=`<div class="cal"><div class="dows"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div><div class="sun">일</div></div><div class="grid">`;
  const lead=dowIdx(ym+'-01'),last=+lastDay(ym).slice(8);
+ const tkByDate={};(S.tasks||[]).forEach(t=>{const dt=(t.date||'').trim();if(dt&&!t.done)tkByDate[dt]=(tkByDate[dt]||0)+1;});
  for(let i=0;i<lead;i++)h+=`<div class="cell off"></div>`;
  for(let dn=1;dn<=last;dn++){const d=ym+'-'+String(dn).padStart(2,'0'),i=dowIdx(d),a=bdAtt(d),ev=evOn(d);
   const cls=['cell',i===5?'sat':'',i===6?'sun':'',d===T?'today':'',d===V.bday?'sel':''].filter(Boolean).join(' ');
@@ -900,11 +901,12 @@ function vBoard(){
   if(fut){if(a.exp.length)h+=`<div class="cnt plan">${a.exp.length}명 예정</div>`;}
   else if(att)h+=`<div class="cnt">${att}명 등원</div>`;
   ev.forEach(e=>{const isC=e.type==='상담';const sty=isC?` style="color:${staffColor(e.staff)}"`:'';h+=`<div class="cev ${isC?'c':'s'}"${sty} title="${esc((e.staff?'['+e.staff+'] ':'')+(e.school?e.school+' ':'')+(e.title||''))}">${isC?'💬 ':'🏫 '}${evText(e)}</div>`;});
+  if(tkByDate[d])h+=`<div class="cev tk" title="할 일 ${tkByDate[d]}건">📋 할 일 ${tkByDate[d]}</div>`;
   h+=`</div>`;}
  const trail=(7-(lead+last)%7)%7;for(let i=0;i<trail;i++)h+=`<div class="cell off"></div>`;
  h+=`</div></div>`;
  const mstaff=[...new Set((S.events||[]).filter(e=>e.type==='상담'&&(e.date||'').slice(0,7)===ym&&e.staff&&e.staff.trim()).map(e=>e.staff.trim()))];
- h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 오늘·지난 날은 실제 등원 인원, 앞날은 예정 인원 · <b style="color:var(--blue)">💬 상담</b>(담당자별 색) · <b style="color:var(--orange)">🏫 학사일정</b> · 날짜를 누르면 등원 명단${mstaff.length?`<br>상담 담당: ${mstaff.map(n=>`<b style="color:${staffColor(n)}">● ${esc(n)}</b>`).join('&nbsp; ')}`:''}</div>`;
+ h+=`<div class="note" style="margin:9px 2px;font-size:12.5px;color:var(--sub)">달력 칸: 오늘·지난 날은 실제 등원 인원, 앞날은 예정 인원 · <b style="color:var(--blue)">💬 상담</b>(담당자별 색) · <b style="color:var(--orange)">🏫 학사일정</b> · <b style="color:#0f7b6c">📋 할 일</b> · 날짜를 누르면 등원 명단·상담·할 일${mstaff.length?`<br>상담 담당: ${mstaff.map(n=>`<b style="color:${staffColor(n)}">● ${esc(n)}</b>`).join('&nbsp; ')}`:''}</div>`;
  h+=`</div><div class="bd-main">`;
  /* 날짜 상세 */
  const d=V.bday,da=bdAtt(d),dev=evOn(d),dc=dev.filter(e=>e.type==='상담'),ds=dev.filter(e=>e.type!=='상담');
@@ -916,7 +918,9 @@ function vBoard(){
   h+=`</div>`;}else h+=`<div class="bd-none">등원 예정이 없습니다.</div>`;
  h+=`<div class="bd-sec">상담</div>`;h+=dc.length?dc.map(evRow).join(''):`<div class="bd-none">상담 일정이 없습니다.</div>`;
  h+=`<div class="bd-sec">학사일정</div>`;h+=ds.length?ds.map(evRow).join(''):`<div class="bd-none">학사일정이 없습니다.</div>`;
- h+=`<div class="bd-add"><button class="btn sm" data-evadd="상담">+ 상담 추가</button><button class="btn sm ghost" data-evadd="학사일정">+ 학사일정 추가</button></div>`;
+ const dtk=(S.tasks||[]).map((t,i)=>({t,i})).filter(x=>(x.t.date||'').trim()===d);
+ h+=`<div class="bd-sec">할 일</div>`;h+=dtk.length?`<div class="tsk-list">${dtk.map(({t,i})=>tskRow(t,i)).join('')}</div>`:`<div class="bd-none">이 날 할 일이 없습니다.</div>`;
+ h+=`<div class="bd-add"><button class="btn sm" data-evadd="상담">+ 상담 추가</button><button class="btn sm ghost" data-evadd="학사일정">+ 학사일정 추가</button><button class="btn sm ghost" data-tkadd="1">+ 할 일 추가</button></div>`;
  h+=`</div>`; /* bd-day 닫기 */
  h+=tskPanel();
  return h+`</div></div>`;}
