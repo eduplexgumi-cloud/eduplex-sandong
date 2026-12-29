@@ -426,6 +426,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
+const APP_VER='2026-12-29.1'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -1518,6 +1519,10 @@ async function clPull(){if(!CL.ok||CL.busy||CL.wait||typing())return;
  try{const r=await clRun('appLoad',CL.pw,CL.ver);if(r.same||!r.data||CL.busy||CL.wait)return;CL.ver=r.ver;
   const mine=clApply(units(JSON.parse(r.data)),CL.base);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(!typing())render();if(mine)clQueue();else clStat('☁ 새 기록 받음 '+nowHM());}
  catch(e){clStat('⚠ 연결 안 됨','bad');}}
+/* 모든 기기를 같은 버전으로 — 배포된 index.html의 APP_VER가 바뀌면 타이핑 중이 아닐 때 자동 새로고침 */
+async function verCheck(){if(location.protocol==='file:')return;
+ try{const r=await fetch(location.pathname+'?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();
+  const m=t.match(/APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&!typing()){clStat('새 버전 적용 중…','busy');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),900);}}catch(e){}}
 function clLoginBox(msg){let d=$('clLogin');if(!d){d=document.createElement('div');d.id='clLogin';document.body.appendChild(d);}
  d.innerHTML=`<div class="bx"><img src="${document.querySelector('header img').src}" style="height:34px"><h2 style="margin:10px 0 2px;color:var(--blue)">학생 학습관리</h2><div class="note">원장님 · 매니저님 함께 쓰는 프로그램</div>
   <input id="clPw" type="password" inputmode="numeric" placeholder="비밀번호" autocomplete="current-password"><div class="er">${esc(msg||'')}</div><button class="btn" id="clGo" style="width:100%;padding:12px">들어가기</button></div>`;
@@ -1540,6 +1545,7 @@ load();ensureTokens();render();
 syncAtt(false);setInterval(()=>syncAtt(false),180000);}
 window.addEventListener('focus',()=>{if(!SYNC_ST.at||SYNC_ST.at<addMin(nowHM(),-1))syncAtt(false);});
 loadSchoolEv();
+if(location.protocol!=='file:'){verCheck();setInterval(verCheck,90000);window.addEventListener('focus',verCheck);}
 
 </script>
 </body>
