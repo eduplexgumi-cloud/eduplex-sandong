@@ -417,7 +417,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-30.2'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-30.3'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -870,7 +870,11 @@ const stuInfo=s=>[s.school,s.grade].map(x=>String(x||'').trim()).filter(Boolean)
 const stuMiss=()=>act().filter(s=>!String(s.name||'').trim()||!String(s.school||'').trim()||!String(s.grade||'').trim());
 /* 상담 학생: 고른 학생이 먼저, 없으면 제목에 이름이 있는 학생 */
 function csStu(e){if(!e)return null;if(e.sid)return stuById(e.sid)||null;const t=String(e.title||''),m=act().filter(s=>s.name&&t.includes(s.name));return m.length===1?m[0]:null;}
-const csName=e=>{const s=csStu(e),t=String(e.title||'').trim();return s&&!e.sid?`${esc(evName(e))}</b> <span class="si">${esc(stuInfo(s))}</span><b>`:s?`${esc(s.name)}</b> <span class="si">${esc(stuInfo(s))}</span>${t?' · '+esc(evName(e)):''}<b>`:esc(evName(e));};
+const csName=e=>{const s=csStu(e);if(!s)return esc(evName(e));
+ const info=[String(s.school||'').trim(),String(s.grade||'').trim()].filter(Boolean).join(' ')||'학년 미정';
+ let rest=evName(e).split(s.name).join('').replace(/학생/g,'').replace(/^\s*\([^)]*\)\s*/,'').replace(/\s*[·,]\s*/g,' ').replace(/\s+/g,' ').trim();
+ if(rest==='상담')rest='';
+ return `${esc(s.name)}</b><span class="si">(${esc(info)})</span><b>${rest?' · '+esc(rest):''}`;};
 /* 상담한 주의 계획표로. 그 주 계획표가 이미 있으면 다음 주 것으로 */
 function csPlan(e){const s=csStu(e);if(!s||!e.date)return '';const W=S.weeks[s.id]||{},m0=monOf(e.date),nx=!!W[m0],m=nx?addDays(m0,7):m0,has=!!W[m];return `<button class="btn sm ${has?'ghost':''}" data-plan="${s.id}|${m}">${nx?'다음 주 ':''}계획표 ${has?'보기':'짜기'}</button>`;}
 /* 계획표 위에 보이는 상담 메모 (그 주와 바로 앞 주) */
