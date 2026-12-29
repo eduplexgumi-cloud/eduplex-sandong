@@ -329,6 +329,8 @@ th{font-size:12.5px}
 .tk button,.cs>button{flex:1;min-width:0;border:0;background:none;padding:0;font:inherit;font-size:15px;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .tk small,.cs button small{display:block;font-size:13px;color:var(--sub);white-space:pre-line}.tk .late{color:var(--red)}
 .tk.done .x{text-decoration:line-through;color:var(--sub)}
+.tk .tkwho{flex:none;align-self:center}
+.tk .tkwho select{font-size:12px;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);max-width:96px}
 .addf{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}.addf input,.addf select{width:auto;min-width:0}.addf input:not([type=date]){flex:1 1 150px}.addf select{flex:0 0 auto}.addf input[type=date]{flex:0 0 140px}
 .flt{display:flex;gap:6px;flex-wrap:wrap}.flt .on{background:var(--blue2)}.flt input{flex:1 1 120px;width:auto;min-width:0}
 .cs{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding:9px 0}
@@ -415,7 +417,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-30.1'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-30.2'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -912,7 +914,7 @@ function acRow(x){const e=x.e,p='events.'+x.i;
 function tkRow({t,i}){const T=today(),dt=(t.date||'').trim(),p='tasks.'+i;
  if(V.ed==='K|'+t.id)return `<div class="edx">${I(p+'.text','할 일')}<div class="r2"><label>날짜<input type="date" data-p="${p}.date" value="${esc(dt)}"></label><label>담당${staffSel(p+'.staff')}</label></div><div class="r3"><button class="btn sm" data-edok="1">다 적었어요</button><button class="lnk red" data-tkdel="${i}">지우기</button></div></div>`;
  const sub=[t.from?'원장님이 보냄':'',!t.done&&dt&&dt<T?`<span class="late">${mdw(dt)}부터 밀림</span>`:dt&&dt!==T?mdw(dt):''].filter(Boolean).join(' · ');
- return `<div class="tk ${t.done?'done':''}"><input type="checkbox" data-p="${p}.done" ${t.done?'checked':''} aria-label="끝냄"><button data-ed="K|${esc(t.id)}" title="눌러서 고치기"><span class="x">${esc(t.text||'(내용 없음)')}</span>${sub?`<small>${sub}</small>`:''}</button></div>`;}
+ return `<div class="tk ${t.done?'done':''}"><input type="checkbox" data-p="${p}.done" ${t.done?'checked':''} aria-label="끝냄"><button data-ed="K|${esc(t.id)}" title="눌러서 고치기"><span class="x">${esc(t.text||'(내용 없음)')}</span>${sub?`<small>${sub}</small>`:''}</button>${!t.done?`<label class="tkwho" title="담당 바꾸기 (잘못 고르면 다시 고르거나 ‘담당 없음’)">${staffSel(p+'.staff')}</label>`:''}</div>`;}
 function tkBox(n){const T=today(),A=tkAll().filter(x=>staffKey(x.t.staff)===n),k=x=>(x.t.date||'').trim()||T;
  const open=A.filter(x=>!x.t.done).sort((a,b)=>k(a).localeCompare(k(b))||a.i-b.i),dn=A.filter(x=>x.t.done&&x.t.date===T),old=A.filter(x=>x.t.done&&x.t.date!==T).sort((a,b)=>String(b.t.date||'').localeCompare(String(a.t.date||'')));
  const so=V.old===n;
