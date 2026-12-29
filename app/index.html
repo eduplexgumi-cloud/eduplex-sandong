@@ -426,7 +426,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-29.3'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-29.4'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -863,9 +863,10 @@ let SCHOOL_EV=[];
 function loadSchoolEv(){fetch('school.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.events)){SCHOOL_EV=j.events;if(typeof S!=='undefined'&&S&&typeof render==='function'&&V&&V.nav==='board')render();}}).catch(()=>{});}
 function evText(e){return (e.school?esc(e.school)+' ':'')+esc(e.title||'(제목 없음)');}
 const STAFF_COLORS=['#1B5FB0','#1E8E5A','#8E44AD','#B9770E','#117A8B','#C0392B','#0F7B6C'];
-const STAFF_FIXED={'최아람':'#E8458B'};
+const STAFF_FIXED={'박재형':'#1B5FB0','최아람':'#E8458B'};
+const STAFF_LIST=['박재형','최아람'];
 function staffColor(n){n=(n||'').trim();if(!n)n=((typeof S!=='undefined'&&S&&S.settings&&S.settings.manager)||'').trim();if(!n)return '#1B5FB0';if(STAFF_FIXED[n])return STAFF_FIXED[n];let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return STAFF_COLORS[h%STAFF_COLORS.length];}
-function staffNames(){const set=new Set();if(S.settings&&S.settings.manager)set.add(S.settings.manager.trim());(S.students||[]).forEach(s=>{if(s.teacher&&s.teacher.trim())set.add(s.teacher.trim());});(S.events||[]).forEach(e=>{if(e.staff&&e.staff.trim())set.add(e.staff.trim());});return [...set].filter(Boolean);}
+function staffNames(){const set=new Set();STAFF_LIST.forEach(n=>set.add(n));if(S.settings&&S.settings.manager)set.add(S.settings.manager.trim());(S.students||[]).forEach(s=>{if(s.teacher&&s.teacher.trim())set.add(s.teacher.trim());});(S.events||[]).forEach(e=>{if(e.staff&&e.staff.trim())set.add(e.staff.trim());});return [...set].filter(Boolean);}
 function evMin(e){const m=String(e&&e.title||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):1e9;}
 function evOn(d){const own=(S.events||[]).map((e,i)=>({...e,_i:i})).filter(e=>e.date===d)
   .sort((a,b)=>evMin(a)-evMin(b)||a._i-b._i); /* 시간(제목 속 HH:MM)순, 시간 없으면 뒤로(입력순 유지) */
