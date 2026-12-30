@@ -314,6 +314,7 @@ th{font-size:12.5px}
 .cday .n{font-weight:700;font-size:15px;width:27px;height:27px;line-height:27px;text-align:center;margin-left:-4px;border-radius:50%}
 .cday.now .n{background:var(--blue);color:#fff}
 .cday .c{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.cday .c .mcs{color:var(--blue);font-weight:700}.cday .c .mtk{color:#0f7b6c;font-weight:700}
 .cbar{pointer-events:none;margin:0 4px 4px;border-radius:6px;padding:3px 8px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1;align-self:start}
 .t1{background:var(--blue);color:#fff}.t2{background:#FFF1DC;color:#9A5200}.t3{background:var(--redbg);color:#B3261E}
 .bd-side,.bd-sec1{padding:14px 16px}.bd-sec1.warn{border-color:#F0C98A;background:#FFFBF3;margin-bottom:16px}
@@ -417,7 +418,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-30.4'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-30.5'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -935,10 +936,30 @@ function csList(n){const m=monOf(today()),nx=addDays(m,7),q=String(V.csq||'').re
  if(q||V.csf==='past')L.reverse();const more=L.length>60;L=L.slice(0,60);let d0=null;
  return (L.map(x=>{const hd=x.e.date!==d0?`<h4>${x.e.date?mdw(x.e.date):'날짜 없음'}${x.e.date===today()?' 오늘':''}</h4>`:'';d0=x.e.date;return hd+csRow(x);}).join('')||`<p class="bd-none">${q?'찾는 상담이 없습니다':'상담이 없습니다'}</p>`)+(more?'<p class="note">최근 60건까지 보입니다. 더 앞의 상담은 이름으로 찾으세요.</p>':'');}
 function csBox(n){V.csf=V.csf||'week';return `<section class="bd-box bd-sec1"><h3>학생 상담<button class="btn sm" data-csadd="${n}">+ 상담 추가</button></h3><div class="flt">${[['week','이번 주'],['next','다음 주부터'],['past','지난 상담']].map(x=>`<button class="btn ghost sm ${V.csf===x[0]&&!V.csq?'on':''}" data-csf="${x[0]}">${x[1]}</button>`).join('')}<input id="csq" value="${esc(V.csq||'')}" placeholder="학생 이름 찾기" aria-label="학생 이름 찾기"></div><div id="csl">${csList(n)}</div></section>`;}
-function bdStaff(n){const b=tkBox(n);return `<div class="bd-top"><h2>${esc(n)} 매니저</h2><span>${mdw(today())}</span></div><div class="bd-cols"><section class="bd-box bd-sec1"><h3>할 일<small>${b.left}개 남음</small></h3>${b.html}${tkAdd(n)}</section>${csBox(n)}</div>`;}
+/* 개인 달력(원장·매니저): 그 사람의 상담💬·할 일📋을 날짜별로 */
+function persCal(who){const T=today(),ym=V.ym;
+ let h=`<section class="bd-box bd-cal"><div class="bd-hd"><b>${(+ym.slice(0,4))}년 ${+ym.slice(5)}월</b><button class="btn ghost sm" data-mmv="-1" aria-label="지난달">◀</button><button class="btn ghost sm" data-mmv="1" aria-label="다음 달">▶</button><button class="btn ghost sm" data-mmv="0">이번 달</button></div>
+ <div class="cdow">${DOW.map((x,i)=>`<div class="${i===5?'sat':i===6?'sun':''}">${x}</div>`).join('')}</div>`;
+ const f=ym+'-01',l=lastDay(ym);
+ for(let w=monOf(f);w<=l;w=addDays(w,7)){h+=`<div class="cwk">`;
+  for(let i=0;i<7;i++){const d=addDays(w,i);
+   if(d.slice(0,7)!==ym){h+=`<div class="cday off" style="grid-column:${i+1}"></div>`;continue;}
+   const cc=csAll().filter(x=>x.e.date===d&&staffKey(x.e.staff)===who).length;
+   const tc=tkAll().filter(x=>!x.t.done&&(x.t.date||'')===d&&staffKey(x.t.staff)===who).length;
+   const mk=[cc?`<span class="mcs">💬${cc}</span>`:'',tc?`<span class="mtk">📋${tc}</span>`:''].filter(Boolean).join(' ');
+   h+=`<button class="cday ${d===T?'now':''} ${d===V.bday?'sel':''}" style="grid-column:${i+1}" data-evday="${d}" aria-label="${mdw(d)}"><span class="n ${i===5?'sat':i===6?'sun':''}">${+d.slice(8)}</span><span class="c">${mk}</span></button>`;}
+  h+=`</div>`;}
+ return h+'</section>';}
+function persSide(who,d){const T=today();
+ const cs=csAll().filter(x=>x.e.date===d&&staffKey(x.e.staff)===who);
+ const tk=tkAll().filter(x=>(x.t.date||'')===d&&staffKey(x.t.staff)===who).sort((a,b)=>(a.t.done?1:0)-(b.t.done?1:0));
+ return `<aside class="bd-box bd-side"><h3>${mdw(d)}${d===T?' · 오늘':''}</h3>
+ <h4>상담${cs.length?' '+cs.length+'건':''}</h4>${cs.length?cs.map(csRow).join(''):'<p class="bd-none">상담이 없습니다</p>'}<button class="lnk" data-csday="${who}">+ 이 날 상담 추가</button>
+ <h4>할 일${tk.length?' '+tk.length+'개':''}</h4>${tk.length?tk.map(x=>tkRow({t:x.t,i:x.i})).join(''):'<p class="bd-none">할 일이 없습니다</p>'}<div class="addf"><input data-dft="tP${who}" data-enter="ptnew" value="${dft('tP'+who)}" placeholder="이 날 할 일" aria-label="할 일"><button class="btn" data-ptnew="${who}">추가</button></div></aside>`;}
+function bdStaff(n){const b=tkBox(n);return `<div class="bd-top"><h2>${esc(n)} 매니저</h2><span>${mdw(today())}</span></div><div class="bd-two">${persCal(n)}${persSide(n,V.bday)}</div><div class="bd-cols"><section class="bd-box bd-sec1"><h3>할 일<small>${b.left}개 남음</small></h3>${b.html}${tkAdd(n)}</section>${csBox(n)}</div>`;}
 function bdBoss(){const T=today(),to=(V.dft||{}).to||STAFF[1].n;
  const nt=tkAll().filter(x=>!x.t.done&&!staffKey(x.t.staff)),nc=csAll().filter(x=>!staffKey(x.e.staff)),ncs=nc.slice(-30);
- let h=`<div class="bd-top"><h2>원장</h2><span>${mdw(T)}</span></div>`;
+ let h=`<div class="bd-top"><h2>원장</h2><span>${mdw(T)}</span></div><div class="bd-two">${persCal(BOSS)}${persSide(BOSS,V.bday)}</div>`;
  if(nt.length||nc.length)h+=`<section class="bd-box bd-sec1 warn"><h3>담당을 정해 주세요<small>${nt.length+nc.length}건</small></h3><p class="note">이름을 고르면 그 사람 칸으로 옮겨집니다.${nc.length>30?' 상담은 최근 30건씩 보입니다.':''}</p>${nt.map(x=>`<div class="li"><span><small>할 일</small> ${esc(x.t.text||'(내용 없음)')}${x.t.date?` <small>${mdw(x.t.date)}</small>`:''}</span><span class="r">${staffSel('tasks.'+x.i+'.staff')}<button class="delx" data-tkdel="${x.i}" title="지우기" aria-label="지우기">✕</button></span></div>`).join('')}${ncs.map(x=>`<div class="li"><span><small>상담</small> <b>${csName(x.e)}</b> <small>${mdw(x.e.date)} ${evTime(x.e)}</small></span><span class="r">${staffSel('events.'+x.i+'.staff')}<button class="delx" data-evdel="${x.i}" title="지우기" aria-label="지우기">✕</button></span></div>`).join('')}</section>`;
  const ms=stuMiss();if(ms.length)h+=`<section class="bd-box bd-sec1 warn"><h3>학생 정보가 빈 곳<small>${ms.length}명</small></h3>${ms.map(s=>`<div class="li"><b>${esc(s.name||'(이름 없음)')}</b><span class="r">${[['name','이름'],['school','학교'],['grade','학년']].filter(x=>!String(s[x[0]]||'').trim()).map(x=>x[1]).join(' · ')} 비어 있음</span></div>`).join('')}<button class="lnk" data-nav="stu">학생 메뉴에서 채우기</button></section>`;
  h+=`<section class="bd-box bd-sec1"><h3>할 일 보내기</h3><div class="addf"><select data-dft="to" aria-label="받는 사람">${STAFF.slice(1).concat(STAFF[0]).map(s=>`<option value="${s.n}" ${to===s.n?'selected':''}>${s.n===BOSS?'나(원장)':s.tab}</option>`).join('')}</select><input data-dft="tsend" data-enter="tksend" value="${dft('tsend')}" placeholder="예) 윈터스쿨 신청 학부모 연락" aria-label="보낼 할 일"><input type="date" data-dft="dsend" value="${dft('dsend')||T}" aria-label="날짜"><button class="btn" data-tksend="1">보내기</button></div></section><div class="bd-three">`;
@@ -956,6 +977,8 @@ function bdClick(d){
  if(d.csgo){edClose();const m=monOf(today());V.who=d.csgo;V.csq='';V.csf=V.bday<m?'past':V.bday>=addDays(m,7)?'next':'week';render();window.scrollTo(0,0);return true;}
  if(d.acadd){evNew({type:'학사일정',date:V.bday||today(),end:''});return true;}
  if(d.csadd){V.csq='';V.csf='week';evNew({type:'상담',date:today(),time:'',staff:d.csadd});return true;}
+ if(d.csday){V.csq='';evNew({type:'상담',date:V.bday||today(),time:'',staff:d.csday});return true;}
+ if(d.ptnew){const who=d.ptnew,k='tP'+who,v=String((V.dft||{})[k]||'').trim();if(!v){const x=document.querySelector(`[data-dft="${k}"]`);if(x)x.focus();return true;}S.tasks.push({id:uid(),text:v,done:false,date:V.bday||today(),staff:who});delete V.dft[k];save();render();return true;}
  if(d.csf){edClose();V.csq='';V.csf=d.csf;render();return true;}
  if(d.ed){edClose();V.ed=d.ed;render();return true;}
  if(d.plan){edClose();const [a,m]=d.plan.split('|');V.sid=a;V.wk=m;V.nav='week';render();window.scrollTo(0,0);return true;}
