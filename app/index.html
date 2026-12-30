@@ -323,6 +323,9 @@ th{font-size:12.5px}
 .tt-cell{padding:5px 8px;display:flex;flex-direction:column;gap:4px;min-height:40px}
 .tt-blk{border-left:3px solid var(--blue);background:var(--soft);border-radius:6px;padding:4px 9px;font-size:13px;line-height:1.4}
 .tt-blk.ev{background:#FDEBF2}
+.tt-blk.evt{background:#FFF4E6}
+.tt-ed{border:0;background:none;color:var(--sub);cursor:pointer;font-size:12px;padding:0 2px;margin-left:2px}
+.bd-hint{font-size:11.5px;color:var(--sub);margin:-2px 0 6px}
 .tt-blk b{margin:0 2px 0 1px}
 .tt-tm{color:var(--sub);font-size:11.5px;font-weight:700}
 .tt-ct{color:var(--ink)}
@@ -431,7 +434,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-30.8'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-30.9'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -896,6 +899,8 @@ function wkCs(s,mon){const L=csAll().filter(x=>x.e.date>=addDays(mon,-7)&&x.e.da
 const isCs=e=>e&&e.type==='상담';
 const evCmp=(a,b)=>String(a.e.date||'').localeCompare(String(b.e.date||''))||(evTime(a.e)||'99').localeCompare(evTime(b.e)||'99')||a.i-b.i;
 const csAll=()=>(S.events||[]).map((e,i)=>({e,i})).filter(x=>isCs(x.e)).sort(evCmp);
+const isEvt=e=>e&&e.type==='일정';
+const evAll=()=>(S.events||[]).map((e,i)=>({e,i})).filter(x=>isEvt(x.e)).sort(evCmp);
 /* 학원 일정(끝나는 날이 있으면 여러 날) + 학교 학사일정 파일 */
 function acAll(){return (S.events||[]).map((e,i)=>({e,i})).filter(x=>!isCs(x.e)&&x.e.date).concat((SCHOOL_EV||[]).filter(e=>e&&e.date).map(e=>({e,i:-1})))
   .map(x=>({...x,a:x.e.date,b:x.e.end&&x.e.end>x.e.date?x.e.end:x.e.date})).sort((x,y)=>x.a.localeCompare(y.a)||y.b.localeCompare(x.b));}
@@ -976,10 +981,13 @@ function dayBlocks(who,d){const i=dowIdx(d),out=[];
  csAll().filter(x=>x.e.date===d&&staffKey(x.e.staff)===who).forEach(x=>{const st=csStu(x.e),nm=st?st.name:evName(x.e);
   const tl=String(x.e.time||''),m=tl.match(/(\d{1,2}):(\d{2})/),start=m?(+m[1])*60+(+m[2]):9999;
   out.push({ev:x,isEv:true,sid:st?st.id:'',name:nm,content:'상담',start,startLab:m?m[0]:'',endLab:'',done:x.e.done});});
+ evAll().filter(x=>x.e.date===d&&staffKey(x.e.staff)===who).forEach(x=>{
+  const tl=String(x.e.time||''),m=tl.match(/(\d{1,2}):(\d{2})/),start=m?(+m[1])*60+(+m[2]):9999;
+  out.push({ev:x,isEvt:true,sid:'',name:evName(x.e)||'일정',content:'',start,startLab:m?m[0]:'',endLab:''});});
  out.sort((a,b)=>a.start-b.start||String(a.name).localeCompare(b.name));return out;}
 function dayTimetable(who,d){const T=today(),blocks=dayBlocks(who,d);
  let h=`<section class="bd-box tt"><div class="bd-hd"><b>${mdw(d)}${d===T?' · 오늘':''} 하루 시간표</b><span class="noprint" style="margin-left:auto;display:flex;gap:4px"><button class="btn ghost sm" data-dmv="-1" aria-label="전날">◀</button><button class="btn ghost sm" data-dmv="0">오늘</button><button class="btn ghost sm" data-dmv="1" aria-label="다음 날">▶</button></span></div>`;
- if(!blocks.length)return h+`<p class="bd-none" style="padding:18px">이 날은 S/C · D/C · 상담 일정이 없습니다.<br><span style="font-size:12px">학생 주간 계획표의 S/C·D/C·상담 칸과 상담 일정만 여기에 모입니다.</span></p></section>`;
+ if(!blocks.length)return h+`<p class="bd-none" style="padding:18px">이 날은 시간표에 넣을 일정이 없습니다.<br><span style="font-size:12px">학생 주간 계획표의 S/C·D/C·상담이 자동으로 모이고, 오른쪽 '일정 추가'로 시간을 넣어 직접 넣을 수도 있습니다.</span></p></section>`;
  const starts=blocks.filter(b=>b.start<9999).map(b=>b.start),mn=starts.length?Math.min(...starts):840,mx=starts.length?Math.max(...starts):mn;
  let startH=Math.max(6,Math.floor(mn/60)),endH=Math.min(26,Math.ceil(mx/60)+1);if(endH<=startH)endH=startH+1;
  h+=`<div class="tt-grid">`;
@@ -987,12 +995,19 @@ function dayTimetable(who,d){const T=today(),blocks=dayBlocks(who,d);
   const inHr=blocks.filter(b=>b.start<9999&&(hr===endH-1?Math.floor(b.start/60)>=hr:Math.floor(b.start/60)===hr));
   h+=`<div class="tt-row"><div class="tt-hr">${String(hr).padStart(2,'0')}:00</div><div class="tt-cell">${inHr.map(b=>{
    const dc=b.isEv&&b.done?'<span class="tt-dc">✓ 마침</span>':'';
-   return `<div class="tt-blk${b.isEv?' ev':''}" style="border-left-color:${b.isEv?'#D6336C':stuColor(b.sid)}"><span class="tt-tm">${esc(b.startLab)}${b.endLab?'~'+esc(b.endLab):''}</span> <b>${esc(b.name)}</b> <span class="tt-ct">${esc(b.content)}</span>${dc}</div>`;}).join('')||'<span class="tt-none">·</span>'}</div></div>`;}
+   const col=b.isEv?'#D6336C':b.isEvt?'#E27400':stuColor(b.sid),cls=b.isEv?' ev':b.isEvt?' evt':'';
+   const edb=(b.isEv||b.isEvt)?` <button class="tt-ed" data-ed="V|${esc(b.ev.e.id)}" title="고치기">✎</button>`:'';
+   return `<div class="tt-blk${cls}" style="border-left-color:${col}"><span class="tt-tm">${esc(b.startLab)}${b.endLab?'~'+esc(b.endLab):''}</span> <b>${esc(b.name)}</b>${b.content?` <span class="tt-ct">${esc(b.content)}</span>`:''}${dc}${edb}</div>`;}).join('')||'<span class="tt-none">·</span>'}</div></div>`;}
  return h+`</div></section>`;}
+function evRow({e,i}){const p='events.'+i;
+ if(V.ed==='V|'+e.id)return `<div class="edx">${I(p+'.title','무슨 일정 (예: 학부모 미팅, 교실 점검, 회의)')}<div class="r2"><label>날짜<input type="date" data-p="${p}.date" value="${esc(e.date||'')}"></label><label>시간<input type="time" data-p="${p}.time" value="${esc(e.time||'')}"></label><label>담당${staffSel(p+'.staff')}</label></div><div class="r3"><button class="btn sm" data-edok="1">다 적었어요</button><button class="lnk red" data-evdel="${i}">지우기</button></div></div>`;
+ return `<div class="li"><b>${e.time?esc(tpad(e.time))+' · ':''}${esc(evName(e))}</b><span class="r"><button class="lnk" data-ed="V|${esc(e.id)}">고치기</button></span></div>`;}
 function persSide(who,d){const T=today();
+ const ev=evAll().filter(x=>x.e.date===d&&staffKey(x.e.staff)===who);
  const cs=csAll().filter(x=>x.e.date===d&&staffKey(x.e.staff)===who);
  const tk=tkAll().filter(x=>(x.t.date||'')===d&&staffKey(x.t.staff)===who).sort((a,b)=>(a.t.done?1:0)-(b.t.done?1:0));
  return `<aside class="bd-box bd-side"><h3>${mdw(d)}${d===T?' · 오늘':''}</h3>
+ <h4>일정${ev.length?' '+ev.length+'개':''}</h4><p class="bd-hint">시간표에 직접 넣는 내 일정입니다 (시간을 넣으면 시간표에 뜹니다).</p>${ev.length?ev.map(evRow).join(''):'<p class="bd-none">일정이 없습니다</p>'}<button class="lnk" data-evadd="${who}">+ 이 날 일정 추가</button>
  <h4>상담${cs.length?' '+cs.length+'건':''}</h4>${cs.length?cs.map(csRow).join(''):'<p class="bd-none">상담이 없습니다</p>'}<button class="lnk" data-csday="${who}">+ 이 날 상담 추가</button>
  <h4>할 일${tk.length?' '+tk.length+'개':''}</h4>${tk.length?tk.map(x=>tkRow({t:x.t,i:x.i})).join(''):'<p class="bd-none">할 일이 없습니다</p>'}<div class="addf"><input data-dft="tP${who}" data-enter="ptnew" value="${dft('tP'+who)}" placeholder="이 날 할 일" aria-label="할 일"><button class="btn" data-ptnew="${who}">추가</button></div></aside>`;}
 function bdStaff(n){const b=tkBox(n);return `<div class="bd-top"><h2>${esc(n)} 매니저</h2><span>${mdw(today())}</span></div><div class="bd-two">${dayTimetable(n,V.bday)}${persSide(n,V.bday)}</div><div class="bd-cols"><section class="bd-box bd-sec1"><h3>할 일<small>${b.left}개 남음</small></h3>${b.html}${tkAdd(n)}</section>${csBox(n)}</div>`;}
@@ -1018,6 +1033,7 @@ function bdClick(d){
  if(d.csadd){V.csq='';V.csf='week';evNew({type:'상담',date:today(),time:'',staff:d.csadd});return true;}
  if(d.dmv!==undefined){edClose();V.bday=+d.dmv===0?today():addDays(V.bday||today(),+d.dmv);render();return true;}
  if(d.csday){V.csq='';evNew({type:'상담',date:V.bday||today(),time:'',staff:d.csday});return true;}
+ if(d.evadd){evNew({type:'일정',date:V.bday||today(),time:'',staff:d.evadd});return true;}
  if(d.ptnew){const who=d.ptnew,k='tP'+who,v=String((V.dft||{})[k]||'').trim();if(!v){const x=document.querySelector(`[data-dft="${k}"]`);if(x)x.focus();return true;}S.tasks.push({id:uid(),text:v,done:false,date:V.bday||today(),staff:who});delete V.dft[k];save();render();return true;}
  if(d.csf){edClose();V.csq='';V.csf=d.csf;render();return true;}
  if(d.ed){edClose();V.ed=d.ed;render();return true;}
