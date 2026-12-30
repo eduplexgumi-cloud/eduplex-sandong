@@ -431,7 +431,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-30.6'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-30.7'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -984,7 +984,7 @@ function dayTimetable(who,d){const T=today(),blocks=dayBlocks(who,d);
  for(let hr=startH;hr<endH;hr++){
   const inHr=blocks.filter(b=>b.start<9999&&(hr===endH-1?Math.floor(b.start/60)>=hr:Math.floor(b.start/60)===hr));
   h+=`<div class="tt-row"><div class="tt-hr">${String(hr).padStart(2,'0')}:00</div><div class="tt-cell">${inHr.map(b=>{
-   const dc=b.isEv?(b.done?'<span class="tt-dc">✓ 마침</span>':''):(logOf(d,b.sid)&&((logOf(d,b.sid).rows||[]).length||logOf(d,b.sid).arrive)?'<span class="tt-dc">✓ DC</span>':'');
+   const dc=b.isEv&&b.done?'<span class="tt-dc">✓ 마침</span>':'';
    return `<div class="tt-blk${b.isEv?' ev':''}" style="border-left-color:${b.isEv?'#D6336C':stuColor(b.sid)}"><span class="tt-tm">${esc(b.startLab)}${b.endLab?'~'+esc(b.endLab):''}</span> <b>${esc(b.name)}</b> <span class="tt-ct">${esc(b.content)}</span>${dc}</div>`;}).join('')||'<span class="tt-none">·</span>'}</div></div>`;}
  return h+`</div></section>`;}
 function persSide(who,d){const T=today();
