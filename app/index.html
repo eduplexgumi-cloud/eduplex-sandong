@@ -431,7 +431,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-30.7'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-30.8'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -954,6 +954,8 @@ function csBox(n){V.csf=V.csf||'week';return `<section class="bd-box bd-sec1"><h
 const STU_PAL=['#0A5CAC','#0F7B6C','#9A5200','#6D28D9','#B3261E','#0D7490','#A16207','#BE185D'];
 function stuColor(sid){let h=0;const s=String(sid||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return STU_PAL[h%STU_PAL.length];}
 function cleanPlan(c){let s=String(c||'').split('\n')[0].trim();s=s.replace(/\s*\d{1,2}\s*:\s*\d{2}\s*[~\-]\s*\d{1,2}\s*:\s*\d{2}\s*/g,' ').replace(/\s+/g,' ').trim();return s;}
+/* 매니저가 개입하는 시간만: S/C(SC)·D/C(DC)·상담 블록만 끌어옴 */
+function isMgSlot(c){const s=String(c||'');if(s.includes('상담'))return true;return /(^|[\s(/\-.])(s\s*\/?\s*c|d\s*\/?\s*c)([\s)/\-.]|$)/i.test(s);}
 function dayBlocks(who,d){const i=dowIdx(d),out=[];
  act().filter(s=>(s.teacher||'').trim()===who).forEach(s=>{
   const w=(S.weeks[s.id]||{})[monOf(d)];if(!w||!w.cells)return;
@@ -962,7 +964,7 @@ function dayBlocks(who,d){const i=dowIdx(d),out=[];
   const rows=Math.max(times.length,...Object.keys(w.cells).map(k=>+k.split('_')[0]+1),0);
   const push=b=>{const st=String(times[b.startRow]||''),en=String(times[b.endRow]||'');
    const sm=st.match(/(\d{1,2}):(\d{2})/),start=sm?(+sm[1])*60+(+sm[2]):9999,ems=en.match(/(\d{1,2}):(\d{2})/g);
-   const t=cleanPlan(b.content);if(!t)return;out.push({sid:s.id,name:s.name,content:t,start,startLab:sm?sm[0]:'',endLab:ems?ems[ems.length-1]:''});};
+   if(!isMgSlot(b.content))return;const t=cleanPlan(b.content);if(!t)return;out.push({sid:s.id,name:s.name,content:t,start,startLab:sm?sm[0]:'',endLab:ems?ems[ems.length-1]:''});};
   let cur=null;
   for(let r=0;r<rows;r++){const key=r+'_'+i;if(cov[key])continue;
    let c=String((w.cells||{})[key]||'').trim();const ditto=(c==='〃'||c==='"'||c==='″');
@@ -977,7 +979,7 @@ function dayBlocks(who,d){const i=dowIdx(d),out=[];
  out.sort((a,b)=>a.start-b.start||String(a.name).localeCompare(b.name));return out;}
 function dayTimetable(who,d){const T=today(),blocks=dayBlocks(who,d);
  let h=`<section class="bd-box tt"><div class="bd-hd"><b>${mdw(d)}${d===T?' · 오늘':''} 하루 시간표</b><span class="noprint" style="margin-left:auto;display:flex;gap:4px"><button class="btn ghost sm" data-dmv="-1" aria-label="전날">◀</button><button class="btn ghost sm" data-dmv="0">오늘</button><button class="btn ghost sm" data-dmv="1" aria-label="다음 날">▶</button></span></div>`;
- if(!blocks.length)return h+`<p class="bd-none" style="padding:18px">이 날은 학생 주간 계획표에서 끌어온 일정이 없습니다.<br><span style="font-size:12px">학생마다 주간 계획표를 채우면 그날 일정이 여기에 자동으로 모입니다.</span></p></section>`;
+ if(!blocks.length)return h+`<p class="bd-none" style="padding:18px">이 날은 S/C · D/C · 상담 일정이 없습니다.<br><span style="font-size:12px">학생 주간 계획표의 S/C·D/C·상담 칸과 상담 일정만 여기에 모입니다.</span></p></section>`;
  const starts=blocks.filter(b=>b.start<9999).map(b=>b.start),mn=starts.length?Math.min(...starts):840,mx=starts.length?Math.max(...starts):mn;
  let startH=Math.max(6,Math.floor(mn/60)),endH=Math.min(26,Math.ceil(mx/60)+1);if(endH<=startH)endH=startH+1;
  h+=`<div class="tt-grid">`;
