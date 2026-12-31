@@ -434,7 +434,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2026-12-31.1'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2026-12-31.2'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -564,9 +564,10 @@ function sendReport(s,nosend,testTo){const C=cur(s);S.rpt[s.id]=S.rpt[s.id]||{};
    if(L.some(x=>x.res==='보냄')){R.sent=today();}}
   save();render2();},m=>{getR().res='결과 확인 실패: '+m;save();render2();});
  setTimeout(chk,5000);}
-/* 발송 결과 확인이 끊겨 '보내는 중…'으로 남은 리포트: 저장해 둔 요청 id(rid)로 발송 기록(rlog)을 다시 물어 맞춘다 */
+/* 발송 결과 확인이 끊겨 '보내는 중…'·'결과 확인 실패/못함'으로 남은 리포트: 저장해 둔 요청 id(rid)로 발송 기록(rlog)을 다시 물어 맞춘다 (실제로는 보냈는데 확인만 끊긴 경우를 복구) */
 function healRpts(){if(!syncOn())return;Object.keys(S.rpt||{}).forEach(sid=>Object.keys(S.rpt[sid]||{}).forEach(k=>{const R=S.rpt[sid][k];
- if(!R||!R.rid||R.sent||R.gid||R.testOnly||(R.res||'')!=='보내는 중…')return;
+ if(!R||!R.rid||R.sent||R.gid||R.testOnly)return;
+ const rs=R.res||'';if(rs!=='보내는 중…'&&!/^결과/.test(rs))return;
  jsonp('act=rlog&ids='+encodeURIComponent(R.rid),res=>{const L=(res&&res.log)||[];if(!L.length)return;const R2=(S.rpt[sid]||{})[k]||R;
   if(L[0].url)R2.url=L[0].url;R2.res=L.map(x=>`${x.how} ${x.to} ${x.res}`).join(' · ');R2.gid=L.map(x=>x.gid).filter(Boolean).join(',');if(L.some(x=>x.res==='보냄'))R2.sent=today();
   save();if(!typing())render();},()=>{});}));}
