@@ -125,6 +125,24 @@ const WEAK={
 const CTS=['국어','영어','수학'],CHT={C:['이해','개념을 읽고 바로 자기 말로 설명해 보기','개념을 책 덮고 말로 설명하기'],H:['사고','답보다 먼저 왜 그런지 이유를 한 줄 적기','문제마다 풀이 이유 한 줄 적기'],A:['정리','배운 단원을 한 쪽으로 정리하기','배운 단원 한 쪽으로 정리하기'],M:['암기','외울 것을 백지에 써 보고 빠진 것만 다시 보기','외울 것 백지에 써 보기'],P:['문제해결','틀린 문제를 해설 없이 다시 풀기','틀린 문제 해설 없이 다시 풀기']};
 function ctOf(st,k){const c=CTS.includes(k)&&(st.ct||{})[k];if(!c)return null;const L=val(c.lv),n=val(c.n);if(L==null&&n==null)return null;return {L,n,lv:L!=null?(L>=4?'상':L>=2?'중':'하'):n>=16?'상':n>=10?'중':'하',b:val(c.b),d:val(c.d),c:c.c||'',tx:'CHAMP '+(L!=null?'LV'+L:n+'/20')};}
 const ctSent=st=>val((st.ct||{}).s),CTOP={상:8,중:28,하:60};
+/* ---------- VLT 학습유형(1~16) → 계획 짜는 법 ---------- s 한 칸, l 첫 주 양, k 밀림, x 확인할 것, p 계획, c 점검.
+   공개 주소에 올라가므로 본사 유형 이름과 전략 원문은 넣지 않음 */
+const TY={1:{s:'long',l:'full',k:'good',p:'약한 단원을 골라 깊게 풀고, 한 달 계획을 학기 계획과 함께 보기',c:'새로운 문제로 확인하기'},
+2:{l:'full',k:'good',p:'문제를 풀기 전에 단원의 큰 흐름부터 정리하기',c:'왜 그렇게 푸는지 설명하게 하기'},
+3:{l:'mid',p:'다른 학원 숙제와 따로, 혼자 공부하는 시간을 먼저 지키기',c:'이미 배웠다는 단원도 꼼꼼히 확인하기'},
+4:{l:'mid',x:['test'],p:'시험 준비를 일찍 시작하고 실전처럼 시간을 재 보기',c:'잘한 점을 먼저 말해 주기'},
+5:{l:'mid',k:'half',p:'하루 할 일을 미션으로 정하고, 다 하면 미리 약속한 보상 주기',c:'말로 물어보고 막히면 그 부분만 다시 하기'},
+6:{l:'mid',k:'half',p:'더 하고 싶어 하면 10~20%만 더하고, 계획한 양과 실제로 한 양을 매주 견주기',c:'예고 없이 여러 방법으로 확인하기'},
+7:{k:'half',p:'덜 좋아하는 과목을 먼저 하고, 풀이는 손으로 쓰기',c:'덜 좋아하는 과목부터 확인하기'},
+8:{l:'mid',k:'half',p:'지금 수준에 맞는 교재로, 몇 시에 무엇을 할지까지 정하기',c:'답지는 따로 두고 풀이 과정을 확인하기'},
+9:{l:'mid',k:'half',p:'그날 끝낼 수 있는 양으로 하루 목표를 정하고, 비어 있는 앞 단원 채우기',c:'하루 두세 번 나눠서 확인하기'},
+10:{s:'short',l:'soft',k:'half',p:'기초부터 시작하고 과목마다 목표는 작게, 공부하는 방법을 책에 적어 주기',c:'나눠서 말로 확인하기'},
+11:{l:'mid',x:['test'],p:'한 쪽에 오래 머물지 않게 시간을 정하고, 목차로 흐름부터 보기',c:'무엇을 했는지와 함께 어떻게 했는지도 확인하기'},
+12:{s:'short',l:'soft',k:'often',p:'과목마다 40분에 할 양만 정하고 같은 내용을 여러 번 반복하기',c:'40분마다 확인하기'},
+13:{l:'mid',k:'half',p:'하루 양을 분명히 정하고, 대충 한 곳은 그날 다시 하기',c:'끝까지 했는지 빠짐없이 확인하기'},
+14:{s:'short',l:'soft',k:'often',p:'하루 두세 과목만, 30~45분 하고 10분 쉬기. 과목이 많은 날은 줄이기',c:'짧게 자주 확인하기'},
+15:{s:'short',l:'soft',k:'often',p:'잘하는 과목으로 시작해 기초를 채우고, 시간을 짧게 끊기',c:'나눠서 확인하고 해낸 것을 먼저 말해 주기'},
+16:{s:'short',l:'soft',k:'often',p:'아주 적은 양으로 시작해 조금씩 늘리고, 하루 미션은 하나만',c:'짧게 자주 확인하고 해낸 것을 바로 칭찬하기'}};
 const levelOf=t=>t==null?null:t<=12?'상':t<=40?'중':'하';
 function goalOf(kind,k,v){if(v==null)return null;
  if(kind==='점수')return v>=95?v:Math.min(95,Math.round(v+(v<70?10:5)));
@@ -349,10 +367,11 @@ function advise(st,R,per){const A=R.A,T=R.T,o=[],add=(ok,t)=>o.push([ok,t]),m=A.
  const tr=st.tr||{},cut=(st.talk||{}).cut;
  if(LOAD[tr.load]&&LOAD[tr.load].length)add(1,tr.load==='soft'?'첫 주는 70%, 둘째 주는 85%로 시작해 셋째 주부터 전체 양':'첫 주는 85%로 시작해 둘째 주부터 전체 양');
  if(tr.keep==='often'){add(1,'수요일마다 밀린 것을 따라잡는 칸을 넣음');if(tr.load==='full')add(0,'계획이 자주 밀리는 학생인데 처음부터 전체 양으로 시작함. 첫 주를 가볍게 하는 편이 나음');}
+ {const y=TY[st.ty];if(y){add(1,'이 학생에게 맞는 계획: '+y.p);add(1,'D/C 점검: '+y.c);}}
  if(STYLE[tr.style])add(1,'맞는 공부 방법: '+STYLE[tr.style][1]);(tr.stuck||[]).forEach(k=>STUCK[k]&&add(1,STUCK[k][0]+': '+STUCK[k][1]));
  if(st.buf!==false)add(1,'밀리면 줄이는 순서: '+[...A.ranked].reverse().filter(r=>r.k!=='수학').sort((a,b)=>(b.k===cut)-(a.k===cut)).slice(0,2).map(r=>short(st,r.k)).join(', ')+'부터 줄이고 '+A.ranked.slice(0,2).map(r=>short(st,r.k)).join('·')+' 시간은 지키기');
  return o;}
-if(typeof module!=='undefined')module.exports={ctOf,ctSent,CTS,CHT,sv,analyze,build,template,val,nsys,holidays,SUBJ,short,label,hrs,fmtG,unitText,mh,hm,GR,DOW,md,addD,monOf,WEAK,STUCK,STYLE};
+if(typeof module!=='undefined')module.exports={TY,ctOf,ctSent,CTS,CHT,sv,analyze,build,template,val,nsys,holidays,SUBJ,short,label,hrs,fmtG,unitText,mh,hm,GR,DOW,md,addD,monOf,WEAK,STUCK,STYLE};
 
 /* 학년·성적 수준별 추천 교재. '|' 나란히 진행, '>' 끝나면 이어서, '~' 겨울방학 복습용, W 단어장
    번호는 books.json 의 id. 쪽수나 목차가 확인된 책만 넣는다. 비어 있으면 교재 없이 문제 수로 짠다. */
@@ -416,6 +435,8 @@ function autoBooks(st,BOOKS){const A=analyze(st),T=template(st,A),wks=Math.max(1
    out.push(...got);if(!w&&!got.length&&!live.length)none.push(k);});});
  return {bk:out,none};}
 /* ---------- VLT-5G 지표(백분위) → 공부하는 모습 추천 ---------- */
+/* 지표로 정하지 못한 것만 학습유형으로 채움 */
+function tyHint(h,ty,g){const y=TY[ty];if(!y)return h;const N={span:['s','한 칸 길이'],load:['l','첫 주 양'],keep:['k','밀린 것 따라잡기']},f=[];Object.entries(N).forEach(([k,[q,n]])=>{if(y[q]&&!h.tr[k]){h.tr[k]=y[q];f.push(n);}});if(y.x&&!h.tr.stuck){h.tr.stuck=[...y.x];f.push('확인할 것');}h.why.push('학습유형 '+ty+': '+y.p+'. D/C는 '+y.c+(f.length?' ('+f.join(', ')+'도 유형으로 정함)':''));if(/^초|^중[12]/.test(g||''))h.why.push('중2 이하는 유형이 정확하지 않을 수 있으니 참고만 하기');return h;}
 function vltHint(v){const o={},why=[],av=(...a)=>{const x=a.map(k=>v[k]).filter(n=>n!=null);return x.length?x.reduce((p,c)=>p+c,0)/x.length:null;},set=(k,x,t)=>{o[k]=x;why.push(t);};
  if(v.l_foc!=null)v.l_foc<=25?set('span','short','집중력이 낮은 편이라 한 칸을 40분쯤으로'):v.l_foc>=75?set('span','long','집중력이 높은 편이라 한 칸을 1시간 30분쯤으로'):set('span','mid','집중력이 보통이라 한 칸을 1시간쯤으로');
  const p=av('w_plan','w_ctl','o_dil');if(p!=null)p<=30?set('keep','often','학습계획·절제력·성실성이 낮은 편이라 수요일에 따라잡는 칸 넣기'):p<65?set('keep','half','학습계획·절제력·성실성이 보통'):set('keep','good','학습계획·절제력·성실성이 높은 편');
@@ -423,7 +444,7 @@ function vltHint(v){const o={},why=[],av=(...a)=>{const x=a.map(k=>v[k]).filter(
  const c=[['lec','w_c','이해'],['say','w_h','사고'],['write','w_a','정리'],['solve','w_p','문제해결']].filter(x=>v[x[1]]!=null).sort((a,b)=>v[b[1]]-v[a[1]])[0];if(c&&v[c[1]]>=30)set('style',c[0],'CHAMP 가운데 '+c[2]+' 쪽이 가장 강해 “'+STYLE[c[0]][0]+'” 방법으로');
  const s=[];[['test','l_test','시험안정감'],['phone','w_ctl','절제력'],['down','i_conf','자신감'],['start','o_act','능동성'],['ask','w_indep','학습자립심']].filter(x=>v[x[1]]!=null&&v[x[1]]<=25).sort((a,b)=>v[a[1]]-v[b[1]]).slice(0,3).forEach(x=>{s.push(x[0]);why.push(x[2]+'이 낮은 편이라 “'+STUCK[x[0]][0]+'” 확인하기');});if(s.length)o.stuck=s;
  return {tr:o,why};}
-if(typeof module!=='undefined')Object.assign(module.exports,{autoBooks,bookOf,vltHint,PICKS,PICK2,TAM,LEC,KJH,lecOn,lecList});
+if(typeof module!=='undefined')Object.assign(module.exports,{autoBooks,bookOf,vltHint,tyHint,PICKS,PICK2,TAM,LEC,KJH,lecOn,lecList});
 
 /* ---------- 넣은 값 확인 : 잘못된 값이면 계획을 만들지 않음 ---------- */
 function badScore(st,k,m,v){const t=String(v==null?'':v).trim();if(!t||/^0+(\.0+)?$/.test(t))return '';const a=(t.match(/\d+(\.\d+)?/g)||[]).map(Number),sy=m==='m'?'모의':nsys(st),hi={점수:100,'5등급':5,'9등급':9,모의:9}[sy],lo=sy==='점수'?0:1,nm=short(st,k)+' '+(m==='m'?'모의고사':'내신');
@@ -871,7 +892,8 @@ function nextMonth(){const s=cur(),f=addD(monOf(s.to),7),t=addD(f,27),N={};let b
 const VN=[['l_foc','집중력'],['w_plan','학습계획'],['w_ctl','절제력'],['o_dil','성실성'],['w_time','자가 학습 시간'],['w_indep','학습자립심'],['l_test','시험안정감'],['i_conf','자신감'],['o_act','능동성'],['w_c','C학습(이해)'],['w_h','H학습(사고)'],['w_a','A학습(정리)'],['w_p','P학습(문제해결)']];
 /* 예비중1은 내신이 없으므로 수준을 고름. 계산에는 60·80·95점으로 씀 */
 const LV1=[['60','어려워함'],['80','보통'],['95','잘함']],pre1=s=>s.grade==='중1'&&s.term==='vac',lv1=v=>(LV1.find(x=>x[0]===String(v))||['',''])[1];
-function vltCard(s){const v=s.vlt,n=(v||{}).v||{};return `<div class="card"><h2>3. VLT-5G 보고서</h2><p class="h">‘일반 보고서’ PDF를 넣으면 한 칸의 길이, 첫 주 양, 밀린 것을 따라잡는 칸, 공부 방법이 학생에게 맞춰집니다. 없어도 계획표는 나옵니다. <b>내부용 보고서의 ‘응답일치율’이 낮으면</b> 실제 모습과 다를 수 있으니 학생에게 물어 확인하세요.</p>${v?`<div class="say"><b>${esc(v.name||'직접 넣은 숫자')} ${v.d||''}</b><ul>${v.why.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`:''}<label class="b l" style="display:inline-block;cursor:pointer">${v?'다른 보고서 넣기':'보고서 PDF 넣기'}<input type="file" id="vf" accept="application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+function vltCard(s){const v=s.vlt,n=(v||{}).v||{};return `<div class="card"><h2>3. VLT-5G 보고서</h2><p class="h">‘일반 보고서’ PDF를 넣으면 한 칸의 길이, 첫 주 양, 밀린 것을 따라잡는 칸, 공부 방법이 학생에게 맞춰집니다. 없어도 계획표는 나옵니다. <b>내부용 보고서의 ‘응답일치율’이 낮으면</b> 실제 모습과 다를 수 있으니 학생에게 물어 확인하세요.</p>${v?`<div class="say"><b>${esc(v.name||(Object.keys(n).length?'직접 넣은 숫자':'학습유형으로 정한 것'))} ${v.d||''}</b><ul>${v.why.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`:''}<label class="b l" style="display:inline-block;cursor:pointer">${v?'다른 보고서 넣기':'보고서 PDF 넣기'}<input type="file" id="vf" accept="application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+ <label class="f" style="margin-top:10px">학습유형(TYPE)<select id="tysel"><option value="">모름</option>${Object.keys(TY).map(n=>`<option value="${n}" ${String(s.ty)===n?'selected':''}>TYPE ${n}</option>`).join('')}</select></label>
  <details data-op="vn" ${(V.op||{}).vn?'open':''}><summary>PDF가 없으면 숫자로 넣기</summary><p class="h" style="margin:6px 0 0">보고서의 ‘세부 프로파일’ 쪽에 있는 숫자입니다. 아는 것만 넣어도 됩니다.</p><div class="vn">${VN.map(([k,x])=>`<label class="f">${x}<input data-vn="${k}" inputmode="numeric" value="${n[k]==null?'':n[k]}"></label>`).join('')}</div><button class="b l s" data-a="vnum">숫자 반영하기</button></details></div>`;}
 function ctCard(s){const c=s.ct||{},A=analyze(s).rows,any=ctSent(s)!=null||CTS.some(k=>ctOf(s,k));return `<div class="card"><h2>4. CHAMP TEST</h2><p class="h">국어·영어·수학의 <b>기초 실력</b>을 보는 본사 검사입니다. 검사를 한 학생은 위에서 VLT 보고서 PDF를 넣을 때 함께 읽습니다. 성적이 없으면 이 결과로 교재 수준을 정하고, 성적보다 낮으면 교재를 한 단계 낮춰 기초부터 채웁니다.</p>${any?`<div class="say"><ul>${ctSent(s)!=null?'<li>기초문장이해 <b>'+ctSent(s)+'%</b>'+(ctSent(s)<=25?' · 어휘와 문장 읽기가 먼저':'')+'</li>':''}${A.filter(r=>r.ct).map(r=>'<li><b>'+short(s,r.k)+'</b> '+r.ct.tx.slice(6)+(r.ct.b!=null?' · 기초 '+r.ct.b+'%':'')+(r.ct.d!=null?' · 심화 '+r.ct.d+'%':'')+' → '+lvN[r.lv]+' 교재'+(r.gap===1?' (한 단계 낮춤)':'')+'</li>').join('')}</ul></div>`:''}
  <details data-op="ct" ${(V.op||{}).ct?'open':''}><summary>숫자로 넣기·고치기</summary><p class="h" style="margin:6px 0 0">성취레벨을 모르면 20문항 중 맞은 개수만 넣으세요. 둘 다 있으면 성취레벨을 씁니다.</p><label class="f" style="margin-top:6px">기초문장이해(%)${I('ct.s',c.s,'예: 60')}</label>${CTS.map(k=>{const x=c[k]||{};return `<div style="margin-top:10px"><b>${k}</b><div class="ctg"><label class="f">성취레벨(0~5)${I('ct.'+k+'.lv',x.lv,'3')}</label><label class="f">맞은 개수(20)${I('ct.'+k+'.n',x.n,'12')}</label></div><div class="r" style="gap:6px;margin-top:6px;align-items:center"><span class="h" style="margin:0">보완할 영역</span>${Object.keys(CHT).map(q=>`<button class="ch ${(x.c||'').includes(q)?'on':''}" data-ctc="${k}|${q}" aria-label="${k} ${CHT[q][0]}">${q}</button>`).join('')}</div></div>`;}).join('')}${any?'<button class="b l s" data-a="ctdel" style="margin-top:10px">CHAMP TEST 지우기</button>':''}</details></div>`;}
@@ -890,7 +912,7 @@ async function readCt(doc,P){const i=P.findIndex(p=>{const t=p.items.map(x=>x.s)
   /* 켜진 칸이 0부터 이어지지 않으면 잘못 읽은 것이므로 비워 둠 */
   const m=on.length?Math.max(...on):null,z={b:pct(x+85,x+125),d:pct(x+125,x+172),c};if(m!=null&&V5.length===6&&on.length===m+1)z.lv=String(m);if(z.lv!=null)o[k]=z;else if(z.b||z.d)(o.bad=o.bad||[]).push(k);});
  return Object.keys(o).length?o:null;}
-function setVlt(v,nm,d){const s=cur(),h=vltHint(v),t=s.tr=s.tr||{},was=(s.vlt||{}).tr||{};
+function setVlt(v,nm,d){const s=cur(),h=tyHint(vltHint(v),s.ty,s.grade),t=s.tr=s.tr||{},was=(s.vlt||{}).tr||{};
  Object.keys(was).forEach(k=>{if(!(k in h.tr)&&JSON.stringify(t[k])===JSON.stringify(was[k]))delete t[k];});
  Object.entries(h.tr).forEach(([k,x])=>{const e=t[k],em=!e||(Array.isArray(e)&&!e.length);if(em||JSON.stringify(e)===JSON.stringify(was[k]))t[k]=Array.isArray(x)?[...x]:x;});
  s.vlt={name:nm,d,why:h.why,tr:h.tr,v:Object.fromEntries(VN.map(([k])=>[k,v[k]]).filter(x=>x[1]!=null))};touch();}
@@ -899,7 +921,7 @@ async function readVlt(file){const s=cur(),y=scrollY;try{if(!pdfjsLib.GlobalWork
   const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise,P=[];for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),vp=p.getViewport({scale:1}),tc=await p.getTextContent();P.push({items:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:Math.round(t.transform[4]),y:Math.round(vp.height-t.transform[5]),w:Math.round(t.width)}))});}
   let R=parseVLT(P);if(Object.keys(R.v).length<10)R=parseVLT(joinCh(P));let ct=null;try{ct=await readCt(doc,P);}catch(e){}if(cur()!==s)return;const only=Object.keys(R.v).length<10;if(only&&!ct)throw 0;if(!only&&VN.some(([k])=>R.v[k]==null))alert('보고서에서 읽지 못한 지표가 있습니다: '+VN.filter(([k])=>R.v[k]==null).map(x=>x[1]).join(', ')+'\n‘숫자로 넣기’에서 채워 주세요.');const nm=R.info.name||'';
   if(nm&&s.name&&nm.replace(/\s/g,'')!==s.name.replace(/\s/g,'')&&!confirm('보고서 이름은 '+nm+', 지금 학생은 '+s.name+'입니다. 그래도 넣을까요?'))return;
-  if(!s.name)s.name=nm;if(ct){if(ct.bad)alert('CHAMP TEST에서 성취레벨을 읽지 못한 과목: '+ct.bad.join(', ')+'\n‘CHAMP TEST’ 칸에서 직접 넣어 주세요.');delete ct.bad;s.ct=ct;touch();}if(only)alert('VLT 지표는 읽지 못했고 CHAMP TEST만 넣었습니다. 지표는 ‘숫자로 넣기’에서 넣어 주세요.');else setVlt(R.v,nm,R.info.date||'');render();scrollTo(0,y);
+  if(!s.name)s.name=nm;if(ct){if(ct.bad)alert('CHAMP TEST에서 성취레벨을 읽지 못한 과목: '+ct.bad.join(', ')+'\n‘CHAMP TEST’ 칸에서 직접 넣어 주세요.');delete ct.bad;s.ct=ct;touch();}{const n=(R.type||{}).no;if(TY[n])s.ty=String(n);}if(only)alert('VLT 지표는 읽지 못했고 CHAMP TEST만 넣었습니다. 지표는 ‘숫자로 넣기’에서 넣어 주세요.');else setVlt(R.v,nm,R.info.date||'');render();scrollTo(0,y);
  }catch(e){alert('이 PDF에서 지표를 읽지 못했습니다. VLT-5G ‘일반 보고서’ PDF인지 확인해 주세요. 성향 보고서와 공부공식 보고서는 읽지 못합니다.');}}
 /* ---------- 교재 고르기 ---------- */
 let PK={};
@@ -953,7 +975,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lvg]');if(!b)return;const s=cur(),[k,v]=b.dataset.lvg.split('|'),c=s.sc[k]=s.sc[k]||{};c.g=String(c.g)===v?'':v;touch();const y=scrollY;render();scrollTo(0,y);});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lv1]');if(!b)return;const s=cur(),[k,v]=b.dataset.lv1.split('|'),c=s.sc[k]=s.sc[k]||{};c.n=String(c.n)===v?'':v;touch();const y=scrollY;render();scrollTo(0,y);});
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.op;if(k){V.op=V.op||{};V.op[k]=e.target.open;}},true);
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='vf'){if(t.files[0])readVlt(t.files[0]);return;}{const m=/^sc\.(.+)\.([nm])$/.exec(t.dataset.p||'');if(m&&cur()){const e=badScore(cur(),m[1],m[2],t.value),o=t.parentNode.querySelector('.bm');if(o)o.remove();t.classList.toggle('bad',!!e);if(e)t.insertAdjacentHTML('afterend','<span class="bm" role="alert">'+esc(e)+'</span>');}const b=/^bk\.(\d+)\.(to|from)$/.exec(t.dataset.p||'');if(b&&cur()&&cur().bk[+b[1]].tot&&b[2]==='to')delete cur().bk[+b[1]].tot;if(b&&cur()&&b[2]==='to')delete cur().bk[+b[1]].all;}if(t.id==='file'){const f=t.files[0];if(f){const r=new FileReader();r.onload=()=>{try{importFile(JSON.parse(r.result));}catch(_){alert('이 프로그램이나 학습·진학 진단의 백업 파일이 아닙니다.');}};r.readAsText(f);}t.value='';return;}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='tysel'){const s=cur(),o=s.vlt||{},y=scrollY;if(t.value)s.ty=t.value;else delete s.ty;setVlt(o.v||{},o.name||'',o.d||'');if(!s.ty&&!Object.keys(s.vlt.v).length)delete s.vlt;touch();render();scrollTo(0,y);return;}if(t.id==='vf'){if(t.files[0])readVlt(t.files[0]);return;}{const m=/^sc\.(.+)\.([nm])$/.exec(t.dataset.p||'');if(m&&cur()){const e=badScore(cur(),m[1],m[2],t.value),o=t.parentNode.querySelector('.bm');if(o)o.remove();t.classList.toggle('bad',!!e);if(e)t.insertAdjacentHTML('afterend','<span class="bm" role="alert">'+esc(e)+'</span>');}const b=/^bk\.(\d+)\.(to|from)$/.exec(t.dataset.p||'');if(b&&cur()&&cur().bk[+b[1]].tot&&b[2]==='to')delete cur().bk[+b[1]].tot;if(b&&cur()&&b[2]==='to')delete cur().bk[+b[1]].all;}if(t.id==='file'){const f=t.files[0];if(f){const r=new FileReader();r.onload=()=>{try{importFile(JSON.parse(r.result));}catch(_){alert('이 프로그램이나 학습·진학 진단의 백업 파일이 아닙니다.');}};r.readAsText(f);}t.value='';return;}
  if(t.dataset.re!==undefined){const b=cur().bk[+t.dataset.p.split('.')[1]];b.u=KINDS[b.t][0];b.min='';render();}else if(t.dataset.p==='nsys')render();});
 document.addEventListener('focusout',e=>{const c=e.target.dataset&&e.target.dataset.cell;if(!c)return;const[m,k]=c.split('|'),w=cur().plan.weeks[m],v=e.target.innerText.replace(/\n+$/,'');if(k==='goal'||k==='memo'){if(w[k]===v)return;w[k]=v;}else{if((w.cells[k]||'')===v)return;w.cells[k]=v;const f=SUBJ.find(x=>v.split('\n')[0].includes(x));if(f)w.ks[k]=f;else if(!v)delete w.ks[k];}cur().edited=1;save();});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,s=cur();
