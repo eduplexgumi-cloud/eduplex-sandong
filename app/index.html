@@ -438,7 +438,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2027-01-02.1'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2027-01-02.2'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -448,7 +448,7 @@ const PLANS=['완료','일부','미완'];
 const PERF=['완료','집에서','못함'];
 /* 오늘 주간 계획표의 그날 칸 글자를 '계획 수행' 항목 후보로 뽑기 (중복·〃·시간줄 제외) */
 function planItemsOf(sid,d){const mon=monOf(d),w=(S.weeks[sid]||{})[mon];if(!w||!w.cells)return [];const i=dowIdx(d),seen=new Set(),out=[];
- Object.keys(w.cells).forEach(k=>{const m=k.split('_');if(+m[1]!==i)return;let t=String(w.cells[k]||'').split('\n')[0].trim();if(!t||t==='〃'||t==='"'||t==='″')return;const key=t.replace(/\s+/g,'').toLowerCase();if(seen.has(key))return;seen.add(key);out.push({r:+m[0],t});});
+ Object.keys(w.cells).forEach(k=>{const m=k.split('_');if(+m[1]!==i)return;let t=String(w.cells[k]||'').split('\n')[0].trim();if(!t||t==='〃'||t==='"'||t==='″'||/^(SC|D\/C|점심|저녁|쉬는 시간|쉬기|상담|휴무)(\s|$|\()/.test(t))return;const key=t.replace(/\s+/g,'').toLowerCase();if(seen.has(key))return;seen.add(key);out.push({r:+m[0],t});});
  return out.sort((a,b)=>a.r-b.r).map(x=>x.t);}
 const HWSRC=['에듀플렉스','학교','개별지도'];
 const HWST=['진행 전','진행중','제출','완료','미완'];
@@ -1327,11 +1327,13 @@ function rptTextM(s,D,R){const mo=+D.ym.slice(5),P=D.P,pmo=+prevYm(D.ym).slice(5
  L.push('','한 달 동안 믿고 맡겨 주셔서 감사합니다. 궁금하신 점은 언제든 편하게 연락 주세요.'+(s.teacher||S.settings.manager?'\n- '+(s.teacher||S.settings.manager)+' 드림':''));
  return L.join('\n');}
 function subjRank(D){return Object.entries(D.subj).map(([k,g])=>[k,avg(g.sc),g]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]);}
-function autoGood(D){const r=subjRank(D);return r.length?`${r[0][0]} 이해도 ${lvOf(r[0][1])}(${Math.round(r[0][1])}%), 이번 주 가장 안정적인 과목`:'';}
-function autoBad(D){const r=subjRank(D);if(r.length>=2&&r.at(-1)[1]<80){const g=r.at(-1)[2];return `${r.at(-1)[0]} 이해도 ${lvOf(r.at(-1)[1])}(${Math.round(r.at(-1)[1])}%)`+(g.next.length?`, 보완 계획: ${g.next.at(-1)}`:', 다음 주 보완 지도 예정');}
+function autoGood(D){const r=subjRank(D);if(r.length&&r[0][1]>=70)return `${r[0][0]} 이해도 ${lvOf(r[0][1])}(${Math.round(r[0][1])}%), 이번 주 가장 안정적인 과목`;
+ /* 이해도가 모두 낮으면 과목을 칭찬하지 않고, 지킨 일만 사실대로. 없으면 비워서 선생님이 적음 */
+ if(D.plan&&D.attP>=D.plan)return `약속한 ${D.plan}일 모두 등원`;if(D.planRate!==null&&D.planRate>=.8)return `계획 ${Math.round(D.planRate*100)}% 지킴`;return '';}
+function autoBad(D){const r=subjRank(D);if((r.length>=2&&r.at(-1)[1]<80)||(r.length&&r.at(-1)[1]<70)){const g=r.at(-1)[2];return `${r.at(-1)[0]} 이해도 ${lvOf(r.at(-1)[1])}(${Math.round(r.at(-1)[1])}%)`+(g.next.length?`, 보완 계획: ${g.next.at(-1)}`:', 다음 주 보완 지도 예정');}
  return D.hwLate?`밀린 숙제 ${D.hwLate}건, 다음 주 초 우선 완료 지도`:'';}
 /* 보완할 점(월간): 이해도 가장 낮은 과목 + 그 과목 D/C '다음 할 일', 없으면 숙제·계획 */
-function autoBadM(D){const r=subjRank(D);if(r.length>=2&&r.at(-1)[1]<85){const g=r.at(-1)[2];return `${r.at(-1)[0]} 이해도 ${lvOf(r.at(-1)[1])}(${Math.round(r.at(-1)[1])}%)`+(g.next.length?`, 다음 달 보완: ${g.next.at(-1)}`:', 다음 달 집중 보완 예정');}
+function autoBadM(D){const r=subjRank(D);if((r.length>=2&&r.at(-1)[1]<85)||(r.length&&r.at(-1)[1]<70)){const g=r.at(-1)[2];return `${r.at(-1)[0]} 이해도 ${lvOf(r.at(-1)[1])}(${Math.round(r.at(-1)[1])}%)`+(g.next.length?`, 다음 달 보완: ${g.next.at(-1)}`:', 다음 달 집중 보완 예정');}
  if(D.hwLateList&&D.hwLateList.length)return `밀린 숙제 ${D.hwLateList.length}건, 다음 달 초 우선 마무리`;
  if(D.planRate!==null&&D.planRate<0.9)return `${D.hasPerf?'계획 수행':'계획 달성'} ${Math.round(D.planRate*100)}%, 계획을 끝까지 지키는 습관 다지기`;return '';}
 /* 다음 주 계획(주간): 과목마다 D/C에 적은 가장 최근 '다음 할 일' */
@@ -1561,11 +1563,11 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go2]');if(
   case 'wrow':{const w=S.weeks[s.id][V.wk];w.times.push('');break;}
   case 'wrowe':{const w=S.weeks[s.id][V.wk];if(!w.wtimes||!w.wtimes.length)w.wtimes=WEND_TIMES.slice();else w.wtimes.push('');break;}
   case 'wdel':{if(!confirm(`${s.name} 학생 ${md(V.wk)} 주 계획표를 통째로 지울까요?\n지운 뒤에는 되돌릴 수 없습니다.`))return;delUnit('W|'+s.id+'|'+V.wk);delete S.weeks[s.id][V.wk];break;}
-  case 'hwadd':{const sid=V.hwsid||V.sid;S.hw.push({id:uid(),sid,given:today(),subj:'',what:'',src:'에듀플렉스',due:addDays(today(),2),st:'진행 전',ok:false,memo:''});if(V.hwf==='done'||V.hwf==='late')V.hwf='open';pushHw();break;}
+  case 'hwadd':{const sid=V.hwsid;if(!sid){const e=$('hwSid');alert('먼저 학생을 골라 주세요. 그 학생의 숙제로 들어갑니다.');if(e){e.scrollIntoView({block:'center'});e.focus();}return;}S.hw.push({id:uid(),sid,given:today(),subj:'',what:'',src:'에듀플렉스',due:addDays(today(),2),st:'진행 전',ok:false,memo:''});if(V.hwf==='done'||V.hwf==='late')V.hwf='open';pushHw();break;}
   case 'paadd':{S.pa.push({id:uid(),sid:V.scsid||V.sid,subj:'',name:'',date:addDays(today(),7),w:'',st:'준비 중',score:'',max:'',memo:''});break;}
   case 'exadd':{const sd=V.scsid||V.sid,last=S.ex.filter(x=>x.sid===sd).sort((a,b)=>exOrd(b).localeCompare(exOrd(a)))[0];
    S.ex.push({id:uid(),sid:sd,date:last?last.date:today(),yr:last&&last.yr?last.yr:stuYr(sd),kind:last?last.kind:'',subj:'',score:'',max:'',ach:'',grade:'',goal:'',memo:''});break;}
-  case 'stuadd':{S.students.push({id:uid(),name:'',school:'',grade:'',teacher:'',status:'재원',plan:{}});break;}
+  case 'stuadd':{let bi=S.students.findIndex(x=>!String(x.name||'').trim());if(bi<0){bi=S.students.length;S.students.push({id:uid(),name:'',school:'',grade:'',teacher:'',status:'재원',plan:{}});}save();render();const e=document.querySelectorAll('.stul .stur')[bi];if(e){e.scrollIntoView({block:'center'});const n=e.querySelector('input');if(n)n.focus({preventScroll:true});}return;}
   case 'print':window.print();return;
   case 'copy':{const C=cur(s),txt=C.text(C.R);
    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{t.textContent='복사됨 ✓';},()=>prompt('아래 글을 복사하세요 (Ctrl+C)',txt));return;}
@@ -1620,13 +1622,19 @@ function build(U){const x={students:[],logs:{},weeks:{},hw:[],pa:[],ex:[],rpt:{}
   else if(t==='W'||t==='R'){const o=t==='W'?x.weeks:x.rpt,s2=r.slice(0,j);(o[s2]=o[s2]||{})[r.slice(j+1)]=v;}
   else if(A[t])x[A[t]].push(v);else if(t==='T'){if(r!=='events'&&r!=='tasks')x[r]=v;}});return x;}
 const strU=U=>{const o={};Object.keys(U).forEach(k=>{if(U[k]!==undefined)o[k]=JSON.stringify(U[k]);});return o;};
-const CL={pw:'',ver:0,base:{},busy:false,t:null,ok:false};
+const CL={rec:{},pw:'',ver:0,base:{},busy:false,t:null,ok:false};
 function clStat(m,c){const e=$('clst');if(e){e.textContent=m;e.className='clst '+(c||'');}}
 function clRun(fn,...a){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(String(e&&e.message||e)))[fn](...a));}
 const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='file'&&a.id!=='clPw';};
 /* 서버 기록과 내 기록 합치기: 기준(since) 이후 내가 고친 단위는 내 것, 나머지는 서버 것 */
 /* 빈 학습일지(과목·D/C·상담 모두 빔) 판별 — 출결 자동 등원만으로 갓 만들어진 일지 구분용 */
 function logBlank(x){if(!x)return true;const rs=Array.isArray(x.rows)?x.rows:[];if(rs.some(r=>r&&['subj','book','unit','champ','plan','lv','dc','next'].some(f=>String(r[f]||'').trim())))return false;const pf=Array.isArray(x.perf)?x.perf:[];if(pf.some(p=>p&&(String(p.t||'').trim()||p.s)))return false;return !x.counsel&&!String(x.cnote||'').trim()&&!String(x.ctype||'').trim();}
+/* 두 사람이 같은 학생의 같은 날 일지를 적었을 때: 과목 줄과 칸마다 나눠 합침. 같은 칸을 둘 다 고쳤으면 내 것 */
+function mergeObj(b,s,c,skip){const o={};b=b||{};new Set([...Object.keys(s),...Object.keys(c)]).forEach(k=>{if(skip&&skip.includes(k))return;const B=JSON.stringify(b[k]),C=JSON.stringify(c[k]),v=C!==B?c[k]:s[k];if(v!==undefined)o[k]=v;});return o;}
+function mergeRows(b,s,c,key){const ix=a=>{const n={},m=new Map();(Array.isArray(a)?a:[]).forEach(r=>{if(!r)return;const k=String(r[key]||'').trim();n[k]=(n[k]||0)+1;m.set(k+'#'+n[k],r);});return m;},B=ix(b),S2=ix(s),C=ix(c),o=[];
+ C.forEach((r,k)=>{const x=S2.get(k),y=B.get(k);if(x)o.push(mergeObj(y,x,r));else if(!y||JSON.stringify(y)!==JSON.stringify(r))o.push(r);});
+ S2.forEach((r,k)=>{if(C.has(k))return;const y=B.get(k);if(!y||JSON.stringify(y)!==JSON.stringify(r))o.push(r);});return o;}
+function mergeLog(b,s,c){b=b||{};const o=mergeObj(b,s,c,['rows','perf']);o.rows=mergeRows(b.rows,s.rows,c.rows,'subj');if(Array.isArray(s.perf)||Array.isArray(c.perf))o.perf=mergeRows(b.perf,s.perf,c.perf,'t');return o;}
 function clApply(srvU,since){const cur=strU(units(S)),srv=strU(srvU),M={};let mine=0;
  /* 삭제는 삭제표시(tomb)가 있는 유닛만 반영. 서버엔 있는데 내겐 없는 건(저장 끊김 등) 지우지 않고 서버 기록으로 되살림 */
  const myTomb=Object.assign({},(S.tomb)||{}),srvTomb=(srvU['T|tomb']&&typeof srvU['T|tomb']==='object')?srvU['T|tomb']:{},
@@ -1634,6 +1642,8 @@ function clApply(srvU,since){const cur=strU(units(S)),srv=strU(srvU),M={};let mi
  Object.keys(srv).forEach(k=>{const sd=dead(k,srvU[k]),cd=!(k in cur)||dead(k,JSON.parse(cur[k]));if(sd&&cd)return;
    if(sd){M[k]=JSON.parse(cur[k]);mine++;return;}
    if(cd){M[k]=srvU[k];return;}
+  /* 방금 내가 저장한 내용이 동시에 저장한 다른 기기 때문에 빠졌으면 되살림 */
+  const rc=k[0]==='L'&&CL.rec[k];if(rc&&Date.now()-rc.t<150000&&srv[k]!==rc.m){const w=mergeLog(rc.b?JSON.parse(rc.b):null,JSON.parse(rc.m),srvU[k]);if(JSON.stringify(mergeLog(null,w,w))!==JSON.stringify(mergeLog(null,srvU[k],srvU[k]))){srvU[k]=w;mine++;}}
   if(cur[k]===since[k]){M[k]=srvU[k];return;}
   const cv=JSON.parse(cur[k]);
   /* 내 화면엔 비어 있던 일지(출결 자동 등원만)가 서버의 작성된 일지를 덮지 않게 — 기준(since)에도 내용이 없었을 때만(보고 지운 경우는 그대로 내 것) */
@@ -1643,6 +1653,7 @@ function clApply(srvU,since){const cur=strU(units(S)),srv=strU(srvU),M={};let mi
    if(!sv.leave&&cv.leave&&cv.leaveAuto){sv.leave=cv.leave;sv.leaveAuto=true;}
    M[k]=sv;return;
   }
+  if(k[0]==='L'&&srv[k]!==since[k]){M[k]=mergeLog(k in since?JSON.parse(since[k]):null,srvU[k],cv);mine++;return;}
   M[k]=cv;mine++;});
  Object.keys(cur).forEach(k=>{if((k in srv)||dead(k,JSON.parse(cur[k])))return;M[k]=JSON.parse(cur[k]);if(cur[k]!==since[k])mine++;});
  S=build(M);norm();S.tomb={};Object.keys(srvTomb).concat(Object.keys(myTomb)).forEach(k=>{S.tomb[k]=tAt(k);});
@@ -1658,12 +1669,14 @@ async function clFast(pw,c){load();CL.pw=pw;CL.ver=c.ver;CL.base=c.base||{};CL.o
  catch(e){if(/비밀번호/.test(e)){CL.ok=false;try{localStorage.removeItem('eduplex_app_pw');localStorage.removeItem('eduplex_app_base');}catch(_){}$('main').innerHTML='';clLoginBox('비밀번호가 바뀌었습니다. 다시 넣어 주세요.');}else clStat('⚠ 연결 안 됨','bad');syncAtt(false);}}
 function clQueue(){if(!CL.ok)return;clearTimeout(CL.t);CL.wait=true;clStat('저장 대기…','busy');CL.t=setTimeout(()=>{CL.wait=false;clPush();},1200);}
 async function clPush(){if(!CL.ok)return;if(CL.busy){clQueue();return;}
+ /* 일지를 보내기 전에 다른 사람이 적은 것이 있는지 먼저 받아 합침 */
+ if(Object.entries(strU(units(S))).some(([k,v])=>k[0]==='L'&&CL.base[k]!==v)){CL.busy=true;clStat('☁ 저장 중…','busy');try{const q=await clRun('appLoad',CL.pw,CL.ver);if(!q.same&&q.data){CL.ver=q.ver;clApply(units(JSON.parse(q.data)),CL.base);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(!typing())render();}}catch(e){CL.busy=false;clStat('⚠ 저장 안 됨 — 다시 시도 중','bad');setTimeout(clPush,15000);return;}CL.busy=false;}
  const sent=strU(units(S)),tb=(S.tomb)||{},set={},del=[];Object.keys(sent).forEach(k=>{if(CL.base[k]!==sent[k])set[k]=JSON.parse(sent[k]);});Object.keys(CL.base).forEach(k=>{if(!(k in sent)&&tombed(JSON.parse(CL.base[k]),tb[k]))del.push(k);});
  /* 안전장치: 한 번에 너무 많이 지우려 하면(저장 끊김·옛 화면 등으로 생긴 가짜 삭제 의심) 삭제를 보류하고 기록을 지킴. 사람이 실제로 지우는 건 보통 1~2개 */
  if(del.length>8){console.warn('대량삭제 보류:',del.length,'건',del.slice(0,20));del.length=0;}
  if(!Object.keys(set).length&&!del.length){clStat('☁ 저장됨 '+nowHM());return;}
  CL.busy=true;clStat('☁ 저장 중…','busy');
- try{const r=await clRun('appSave',CL.pw,CL.ver,JSON.stringify({set,del}));CL.ver=r.ver;
+ try{const r=await clRun('appSave',CL.pw,CL.ver,JSON.stringify({set,del}));CL.ver=r.ver;Object.keys(set).forEach(k=>{if(k[0]!=='L')return;const o=CL.rec[k],fresh=o&&Date.now()-o.t<150000;CL.rec[k]={b:fresh?o.b:CL.base[k],m:sent[k],t:Date.now()};});
   if(r.data){const mine=clApply(units(JSON.parse(r.data)),sent);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(!typing())render();}
   else{CL.base=sent;clKeep();}
   CL.busy=false;if(JSON.stringify(strU(units(S)))!==JSON.stringify(CL.base))clQueue();else clStat('☁ 저장됨 '+nowHM());}
