@@ -438,7 +438,7 @@ window.google=window.google||{};google.script=google.script||{};Object.definePro
 <script>
 /* ═════════ 저장 ═════════ */
 const KEY='eduplex_study_v1';
-const APP_VER='2027-01-01.2'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
+const APP_VER='2027-01-02.1'; // 배포 버전 — 올릴 때마다 숫자를 바꾸면 열려 있는 모든 기기가 자동으로 새로고침됩니다
 let S,V={nav:'board',date:today(),sid:null,wk:null,hwf:'open',hwsid:'',rsub:'one'};
 const DOW=['월','화','수','목','금','토','일'];
 const SUBJ=['국어','영어','수학','사회','과학','역사','한국사','검사','기타'];
@@ -728,7 +728,8 @@ function render(){try{autoMonthDrafts();}catch(e){}{const o=$('outBtn');if(o)o.s
  $('main').innerHTML=({board:vBoard,dc:vDc,log:vLog,week:vWeek,hw:vHw,score:vScore,rpt:vRpt,stu:vStu,help:vHelp,memo:vMemo})[V.nav]();fitPrint();}
 
 /* ── 학습 스케줄(plan.html): 처음 누를 때만 불러오고, 기록은 S['sc_'+번호]에 압축해 함께 저장 ── */
-const PLAN={ids:()=>Object.keys(S).filter(k=>k.startsWith('sc_')&&k!=='sc__set'&&S[k]&&S[k].z).map(k=>k.slice(3)),
+const PLAN={ids:()=>Object.keys(S).filter(k=>k.startsWith('sc_')&&!k.startsWith('sc__')&&S[k]&&S[k].z).map(k=>k.slice(3)),
+ del:()=>Object.keys(S).filter(k=>k.startsWith('sc__del_')&&S[k]&&S[k].z).map(k=>k.slice(3)),
  get:id=>{const v=S['sc_'+id];return v&&v.z||'';},
  put:(id,z)=>{S['sc_'+id]=z===null?{d:1,_at:nowStamp()}:{z,_at:nowStamp()};save();},
  students:()=>act().map(s=>({id:s.id,name:s.name||'',school:s.school||'',grade:s.grade||'',plan:s.plan||{}})),
