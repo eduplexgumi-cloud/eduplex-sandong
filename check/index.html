@@ -51,8 +51,8 @@ input,select,textarea{border:1px solid #b9c7d6;border-radius:8px;padding:8px 10p
 .whyline{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:11px 14px;margin:10px 0;background:var(--warnb);color:#6d3c00;font-weight:700;line-height:1.45;cursor:pointer}
 .whyline:hover{box-shadow:inset 0 0 0 1px #e0b36a}
 .whyline .note{font-weight:600}
-.item.flash{border-radius:10px;animation:ckflash 2.2s ease-out}
-@keyframes ckflash{0%,60%{background:var(--soft);box-shadow:0 0 0 2px var(--blue)}100%{background:transparent;box-shadow:0 0 0 2px transparent}}
+.item.flash{border-radius:10px;animation:ckflash 3.8s ease-out}
+@keyframes ckflash{0%,70%{background:var(--soft);box-shadow:0 0 0 2px var(--blue)}100%{background:transparent;box-shadow:0 0 0 2px transparent}}
 @media(prefers-reduced-motion:reduce){.item.flash{animation:none;background:var(--soft);box-shadow:0 0 0 2px var(--blue)}}
 table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{font-size:14px;color:var(--sub)}td.c,th.c{text-align:center}.tw{overflow-x:auto}
 tr.k{cursor:pointer}tr.k:hover{background:#f6f9fc}
@@ -1061,7 +1061,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='resume'){const L=draftList(),dr=(v&&L.find(x=>x.key===v))||L[0];if(dr){V.d=dr.d;V.sid=dr.sid;C=dr.c;C._dk=dr.key;V.tab='today';V.needUnit=false;V.uf='';V.pick=false;V.moved=false;V.more=undefined;render();scrollTo(0,0);}}
  else if(a==='dropDraft'){draftDel(v);render();}
  else if(a==='drToggle'){V.drOpen=!V.drOpen;render();}
- else if(a==='gotoUn'){const t=$('un0')||$('addrow');if(t){try{t.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){t.scrollIntoView();}t.classList.add('flash');setTimeout(()=>{document.querySelectorAll('.item.flash').forEach(e2=>e2.classList.remove('flash'));},2400);const tb=t.querySelector('[data-a="start"],[data-a="edit"]');if(tb)tb.focus({preventScroll:true});}}
+ else if(a==='gotoUn'){const t=$('un0')||$('addrow');if(t){try{t.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){t.scrollIntoView();}t.classList.add('flash');setTimeout(()=>{document.querySelectorAll('.item.flash').forEach(e2=>e2.classList.remove('flash'));},4000);const tb=t.querySelector('[data-a="start"],[data-a="edit"]');if(tb)tb.focus({preventScroll:true});}}
  else if(a==='set'){const k=b.dataset.k;C[k]=C[k]===v?'':v;if(k==='plan'&&v==='완료')C.why='';reAuto();render();}
  else if(a==='chk'){C.chk=C.chk.includes(v)?C.chk.filter(x=>x!==v):[...C.chk,v];render();}
  else if(a==='mark'){setMark(...v.split(':'));render();}else if(a==='helped'){C.help=C.help||{};if(C.help[v])delete C.help[v];else C.help[v]=true;render();}else if(a==='fin'){if(C.path.length){C.self=TQ;finish(askLv());render();scrollTo(0,0);}}
