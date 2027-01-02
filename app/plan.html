@@ -977,11 +977,14 @@ function newStu(){const m=new Date().getMonth()+1,term=m===12||m<=2?'vac':'term'
 const TABS=[['stu','학생'],['bk','교재'],['in','성적·시간'],['tr','학생 이야기'],['foc','함께 정하기'],['sch','스케줄']];
 function go(t){V.tab=t;render();scrollTo(0,0);}
 function render(){const s=cur();if(!s&&V.tab!=='stu'&&V.tab!=='bk')V.tab='stu';
- $('nav').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${V.tab===k?'on':''}" ${!s&&k!=='stu'&&k!=='bk'?'disabled':''}>${n}</button>`).join('');
+ $('nav').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${V.tab===k?'on':''}">${n}</button>`).join('');
  $('who').textContent=s?(s.name||'이름 없음')+' · '+gradeName(s):'';
  $('main').innerHTML={stu:vStu,bk:vBk,in:vIn,tr:vTr,foc:vFoc,sch:vSch}[V.tab]();
  $('cta').innerHTML={stu:'<button class="b" data-a="new">+ 학생 추가</button>',bk:'<button class="b l" data-a="bkpr">이 학년 교재 목록 인쇄 · PDF</button>',in:'<button class="b l" data-tab="tr">학생 이야기 듣기</button><button class="b" data-a="month">계획표 만들기</button>',tr:'<button class="b" data-tab="foc">다음: 함께 정하기</button>',foc:s&&s.plan&&(!s.stale||s.edited)?'<button class="b l" data-a="prom">약속지 인쇄</button><button class="b" data-tab="sch">스케줄 보기</button>':'<button class="b" data-a="make">이대로 스케줄 짜기</button>',sch:EMB?'<button class="b l" data-a="print">인쇄 · PDF</button><button class="b" data-a="exp">주간 계획표에 넣기</button>':'<button class="b l" data-a="exp">학습관리로 보내기</button><button class="b" data-a="print">인쇄 · PDF</button>'}[V.tab];
  $('cta').hidden=V.tab==='sch'&&!(s&&s.plan);}
+/* 학생을 고르기 전에 다른 탭을 누르면 잠그지 않고 누구 것인지 물음 */
+function pickStu(t){const n=TABS.find(x=>x[0]===t)[1],L=DB.students,used=EMB?new Set(L.map(emSid)):0,E=EMB?EMB.students().filter(x=>!used.has(x.id)):[];
+ $('dg').innerHTML=`<h2>어느 학생인가요?</h2><p class="h">학생을 고르면 ‘${n}’${josa(n,'이','가')} 열립니다.</p>${L.length?`<div class="r">${L.map(s=>`<button class="ch" data-pks="${s.id}" data-pkt="${t}">${esc(s.name||'이름 없음')} <small>${gradeName(s)}</small></button>`).join('')}</div>`:''}${E.length?`<p class="h" style="margin:14px 0 6px"><b>아직 계획을 안 짠 학생</b> · 성적부터 넣습니다.</p><div class="r">${E.map(x=>`<button class="ch" data-emadd="${esc(x.id)}">${esc(x.name)} <small>${esc(x.grade||'')}</small></button>`).join('')}</div>`:''}${!L.length&&!E.length?'<p>아직 학생이 없습니다. ‘학생 추가’로 먼저 넣어 주세요.</p>':''}<div class="r" style="margin-top:16px"><button class="b l" data-a="dgx">닫기</button></div>`;$('dg').showModal();}
 /* ---------- 학생 ---------- */
 function vStu(){return `<div class="card"><h2>학생</h2><p class="h">학년, 성적, VLT 보고서를 넣으면 교재와 쪽수까지 적힌 두 달 목표와 주간계획표가 나옵니다.</p>
  ${stuList()||'<p>아직 학생이 없습니다. 아래 ‘학생 추가’를 누르거나 예시로 먼저 살펴보세요. 교재는 위의 ‘교재’에서 바로 볼 수 있습니다.</p>'}
@@ -1545,7 +1548,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.lcp){const 
  if(t.dataset.re!==undefined){const b=cur().bk[+t.dataset.p.split('.')[1]];b.u=KINDS[b.t][0];b.min='';render();}else if(t.dataset.p==='nsys')render();else if(/^ft\./.test(t.dataset.p||'')){const y=scrollY;render();scrollTo(0,y);}});
 document.addEventListener('focusout',e=>{const c=e.target.dataset&&e.target.dataset.cell;if(!c)return;const[m,k]=c.split('|'),w=cur().plan.weeks[m],v=e.target.innerText.replace(/\n+$/,'');if(/^att\./.test(k)){const i=k.slice(4);if((w.att[i]||'')===v)return;w.att[i]=v;}else if(k==='goal'||k==='memo'){if(w[k]===v)return;w[k]=v;}else{if((w.cells[k]||'')===v)return;w.cells[k]=v;const f=SUBJ.find(x=>v.split('\n')[0].includes(x));if(f)w.ks[k]=f;else if(!v)delete w.ks[k];}cur().edited=1;V.undo=null;save();});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,s=cur();
- if(d.tab){if(d.tab==='sch'&&!s.plan)return make(),go('sch');return go(d.tab);}
+ if(d.stu||d.emadd)$('dg').close();if(d.pks){DB.cur=d.pks;V.wk=null;V.day=null;V.view='week';save();$('dg').close();return d.pkt==='sch'&&!cur().plan?(make(),go('sch')):go(d.pkt);}
+ if(d.tab){if(!s&&d.tab!=='stu'&&d.tab!=='bk')return pickStu(d.tab);if(d.tab==='sch'&&!s.plan)return make(),go('sch');return go(d.tab);}
  if(d.stu){DB.cur=d.stu;V.wk=null;V.day=null;save();if(cur().plan&&stuNow(cur()).o.some(x=>x[0]==='w'&&/점검/.test(x[1]))){V.view='chk';return go('sch');}V.view='week';return go(s&&s.id===d.stu||!cur().plan?'in':'foc');}
  if(d.set){setP(d.set,d.v);if(d.set==='term'){delete s.rows,s.time=preset(d.v);[s.from,s.to]=period(d.v);}touch();const y=scrollY;render();scrollTo(0,y);return;}
  const re=()=>{touch();const y=scrollY;render();scrollTo(0,y);};
