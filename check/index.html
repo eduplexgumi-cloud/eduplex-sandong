@@ -859,7 +859,7 @@ function unitByPage(){const p=pagePart(C.unit),bk=norm(C.book),g=gradeOf(stu(V.s
  if(isTextbook(C.book)){const n=(String(C.book).match(/(?:수학|과학)\s*([123])/)||[])[1]||(g[0]==='중'?g[1]:''),own=textbookOf(stu(V.sid),C.subj)[0],mr=/미래엔/.test(C.book)||(own&&/미래엔/.test(own[2])&&!/\(/.test(C.book)),t=mr&&TOC[sj+n];
   if(t){const i=t.findIndex((x,k)=>p.a>=x[0]&&(k+1>=t.length||p.a<t[k+1][0]));if(i>=0&&t[i][1]){const u=BANK.find(u=>u.s===sj&&u.g==='중'+n&&u.u===t[i][1]);if(u)return {u,src:'교과서 차례에서 찾음'};}}}
  let best=null;Object.keys(D.logs||{}).sort().forEach(d=>Object.entries(D.logs[d]||{}).forEach(([sid,l])=>((l&&l.rows)||[]).forEach(r=>{if(!r.ck||!r.ck.unit||r.ck.unit==='-'||norm(r.book)!==bk||bankS(r.subj)!==sj||(C.id&&r.ck.id===C.id)||gradeOf((stu(sid)||{}).grade)!==g)return;const q=pagePart(r.unit);if(!q)return;const far=p.a>q.b?p.a-q.b:q.a>p.b?q.a-p.b:0;if(far>4)return;const u=BANK.find(u=>unitKey(u)===r.ck.unit);if(u&&(!best||far<=best.far))best={u,far,src:'지난 점검 기록에서 찾음'};})));return best;}
-function pickUnit(){C.pgsrc='';if(C.uid==='pg')C.uid='';if(!C.uid&&pageOnly(C.unit)){const p=pagePart(C.unit),r=unitByPage();if(r){C.unit=unitName(r.u)+' '+p.txt;C.uid=unitKey(r.u);C.pgsrc=r.src;C.pgtxt=p.txt;V.noSync=true;}else{C.unitQ=null;C.unitConf=false;C.otherGrade=false;C.rot=0;return;}}const g=gradeOf(stu(V.sid).grade),q=String(C.unit||'').trim();let L=[],conf=false,og=false,ot='';
+function pickUnit(){V.sol={};C.pgsrc='';if(C.uid==='pg')C.uid='';if(!C.uid&&pageOnly(C.unit)){const p=pagePart(C.unit),r=unitByPage();if(r){C.unit=unitName(r.u)+' '+p.txt;C.uid=unitKey(r.u);C.pgsrc=r.src;C.pgtxt=p.txt;V.noSync=true;}else{C.unitQ=null;C.unitConf=false;C.otherGrade=false;C.rot=0;return;}}const g=gradeOf(stu(V.sid).grade),q=String(C.unit||'').trim();let L=[],conf=false,og=false,ot='';
  if(q){const r=matchUnits(C.subj,q,g,C.book);L=r.list;conf=r.conf;og=!!r.otherGrade;ot=r.otherTop||'';}
  C.unitConf=conf;C.otherGrade=og;C.otherTop=ot;
  if(C.uid&&C.uid!=='-')C.unitQ=BANK.find(u=>u.s+u.g+u.u===C.uid)||null;
@@ -877,7 +877,7 @@ function vUnit(allU,g,uq,noUnit){if(!V.pick&&pageOnly(C.unit)&&!C.unitQ)noUnit=f
  return `<div>${noUnit?`<div class="note" id="cunote" style="color:var(--warn);margin-bottom:6px">${C.otherGrade?`${esc(g)} 단원 목록에 없습니다. 비슷한 단원: <b>${esc(C.otherTop||'')}</b>`:'맞는 단원을 찾지 못했습니다. 아래에서 골라 주세요.'}</div>`:''}<input id="cuf" type="search" value="${esc(V.uf||'')}" placeholder="단원 검색" aria-label="단원 검색" style="width:100%"><select id="cq" aria-label="질문을 가져올 단원" style="width:100%;margin-top:6px">${unitHeadOpt()}${unitOptsHTML(allU,g,V.uf)}</select></div>`;}
 /* 질문에 답하기 시작한 단원과 지금 단원이 같은지 (쪽수만 바뀐 것은 같은 단원) */
 function unitSig(){return C.subj+'|'+(C.unitQ?unitKey(C.unitQ):norm(String(C.unit||'').replace(/\s*[Pp]\.?\s*\d.*$/,'')));}
-function unitMoved(){V.moved=false;if(C.done||!C.path.length||!C.qk||C.qk===unitSig())return;C.path=[];C.asked={};C.self='';C.qk='';C.help={};C.qx={};C.whyB='';V.moved=true;}
+function unitMoved(){V.moved=false;if(C.done||!C.path.length||!C.qk||C.qk===unitSig())return;C.path=[];C.asked={};C.self='';C.qk='';C.help={};C.qx={};C.whyB='';V.sol={};V.moved=true;}
 function vCheck(){const s=stu(V.sid),g=gradeOf(s.grade),P=PERIOD[C.mode],ph=phOf(C.subj),lvl=g[0]||'중',bk=[...new Set(Object.values(D.logs).flatMap(x=>((x[s.id]||{}).rows||[]).map(r=>r.book)).filter(Boolean))].slice(-30);
  const allU=findUnits(C.subj,'',g,true);
  const inQ=!!(C.self||C.done),mob=!!(window.matchMedia&&window.matchMedia('(max-width:860px)').matches),openInp=inQ&&(mob?!!V.inpOpen:V.inpOpen!==false);
