@@ -1047,6 +1047,7 @@ const MANUAL=[
 ['모르는 것 가르칠 때',['“개념 7개”처럼 표시된 단원은 결과 화면에서 <b>모르는 것만 설명지로 인쇄</b>할 수 있습니다.','공부하는 방법을 가르칠 때는 위쪽 <b>공부 자료</b>에서 과목을 고릅니다.']],
 ['집에 보내기 전',['과목을 다 물었으면 “하원 확인”에서 <b>통과 / 과제 있음 / 보충 후 하원</b>을 누릅니다.']],
 ['기억할 것',['질문 화면의 답은 열 때 <b>가려진 상태</b>로 시작합니다. 필요하면 <b>답 보기</b>로 펴고, 학생이 보면 <b>답 가리기</b>로 다시 가립니다.','이 주소는 학생에게 알려 주지 않습니다. 답이 함께 들어 있습니다.','처음이면 첫 화면의 <b>예시 학생으로 먼저 둘러보기</b>로 연습합니다. 저장되지 않습니다.']]];
+if(!BANK.length)MANUAL[0][1][3]='지금은 단원별 질문을 교사용 사이트 실전 문제로 교체 준비 중입니다. 왼쪽 <b>단원 또는 쪽</b>에 오늘 배운 단원을 적으면 시기에 맞는 공통 질문으로 점검합니다.';
 const manualHTML=()=>MANUAL.map(([t,L],i)=>`<div class="mn"><h3>${t}</h3>${i===0?`<ol class="gst">${L.map(x=>`<li>${x}</li>`).join('')}</ol>`:`<ul class="gst">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`}</div>`).join('');
 function drawGuides(){const m=$('gmodal');if(!m||m.hidden)return;if(GCUR==='help'){m.innerHTML=`<div class="gbox"><div class="row"><h2 id="gtitle">사용법</h2><span class="sp"></span><button class="b s" data-a="gclose">닫기</button></div>${manualHTML()}</div>`;return;}const g=GBy(GCUR),sj=C?C.subj:'';
  m.innerHTML=`<div class="gbox">${g?`<div class="row"><button class="b s" data-a="gback">← 목록</button><span class="sp"></span><button class="b s" data-a="gclose">닫기</button></div><div class="note" style="margin-top:12px">${g.w} · ${g.s}</div><h2 id="gtitle">${g.t}</h2>${gBody(g,sj)}<p class="note" style="margin:10px 0 0"><b>다음 시간에 물어볼 말</b> “${g.ck}”</p>${gBtns(g,false)}`
